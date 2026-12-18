@@ -298,5 +298,10 @@ leaves the old `.exe` alone if the new one is missing anything. `python build.py
 `ChessCoach-friends.exe` without chess.com's artwork and refuses to publish it if any is left in.
 Close the app before rebuilding. App options: `--data <folder>`, `--profile <name>`, `--no-sync`.
 
-Building needs `engine\stockfish.exe`, `engine\lc0\` and `engine\maia\`. The scripts in
+Building needs `engine\stockfish.exe`, `engine\lc0\` and `engine\maia\`. They are not in the git
+repository (too large). Get Stockfish's "universal" Windows build from the
+[Stockfish releases](https://github.com/official-stockfish/Stockfish/releases), rename it
+`stockfish.exe`, and take lc0 and the Maia networks from the links under Credits. The scripts in
 `tools\` rebuild the puzzle pack and opening names from the Lichess downloads.
+The repository also leaves out chess.com's artwork, so a build from a fresh clone is the friends
+build (`python build.py --friends`).

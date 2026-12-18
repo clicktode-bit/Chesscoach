@@ -36,7 +36,7 @@ def probe(path: Path | str) -> str | None:
     """None if the program starts and answers like a chess engine, else the reason in plain words.
 
     The answer is remembered per file, so asking again is free. A program that is merely slow to
-    answer (a virus scanner looking at it for the first time) counts as working and is asked again later.
+    answer (a virus scanner looking at it for the first time) counts as working.
     """
     path = Path(path)
     try:
@@ -50,7 +50,7 @@ def probe(path: Path | str) -> str | None:
     try:
         done = subprocess.run([str(path)], input=b"uci\nquit\n", capture_output=True, timeout=20, **kwargs)
     except subprocess.TimeoutExpired:
-        return None
+        reason = None  # slow, not broken (a virus scanner looking at it); remembered so the wait is paid once
     except OSError as exc:
         reason = f"Windows would not start {path.name}: {exc.strerror or exc}."
     else:
