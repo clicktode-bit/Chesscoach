@@ -1,0 +1,10 @@
+﻿Piece sets in this folder come from the Lichess repository (github.com/lichess-org/lila, public/piece).
+
+chessnut  Alexis Luengas, Apache License 2.0
+merida    Armando Hernandez Marroquin, GPL version 2 or later
+fantasy   Maurizio Monge, MIT License
+rhosgfx   RhosGFX, CC0 1.0
+papercut  Nikolay Anzarov, CC BY 4.0
+chesscom  chess.com Neo pieces, a private copy for the owner's own use (not for passing on)
+web/coach/hikaru.png: chess.com's Hikaru coach picture, for personal use in this app only.
+web/icons/chesscom/*.svg (training, binoculars, lessons, puzzle-piece, play-white, magnifier-star) and web/icons/grades/*.png (all ten grade badges, cropped from a chess.com Game Review screenshot): chess.com's artwork, used in this app for personal use.

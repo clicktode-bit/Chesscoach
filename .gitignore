@@ -1,0 +1,10 @@
+__pycache__/
+build/
+*.exe
+engine/
+# chess.com's artwork and recordings: not ours to publish (the friends build leaves them out too)
+web/sets/chesscom/
+web/coach/
+web/icons/chesscom/
+web/icons/grades/
+web/sounds/

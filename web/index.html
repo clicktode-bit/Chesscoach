@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Coach</title>
+  <link rel="icon" href="pieces/wN.svg">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="shell">
+    <nav id="nav" aria-label="Main">
+      <div class="brand-row">
+        <a class="brand" href="#/home"><img src="pieces/wN.svg" alt=""><span><b>Chess</b> Coach</span></a>
+        <button id="collapse" type="button" class="ghost icon-btn" aria-label="Collapse the sidebar"></button>
+      </div>
+      <div id="links"></div>
+      <div class="nav-foot">
+        <div id="jobs" class="jobs" aria-live="polite"></div>
+        <div id="streak"></div>
+        <div id="user"></div>
+      </div>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toasts" aria-live="assertive"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
