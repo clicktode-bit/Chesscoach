@@ -293,6 +293,18 @@ cd D:\ai\chesscoach; python -m unittest discover -s tests -t . -q
 cd D:\ai\chesscoach; python build.py
 ```
 
+### Running the tests
+
+The Python tests are above. The interface code in `web/` has a small separate suite in `webtests/`,
+run with Node's built-in test runner (no `npm install`; written and checked on Node 22):
+
+```powershell
+cd D:\ai\chesscoach; node --test webtests
+```
+
+It covers the pure parts of `charts.js`, `board.js`, `voice.js` and `ui.js`, with and without chess.com's
+artwork. `python build.py` does not run it.
+
 `python build.py` runs the tests first and stops if one fails (`--skip-tests` skips that), and it
 leaves the old `.exe` alone if the new one is missing anything. `python build.py --friends` makes
 `ChessCoach-friends.exe` without chess.com's artwork and refuses to publish it if any is left in.
