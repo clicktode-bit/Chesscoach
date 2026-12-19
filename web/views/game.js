@@ -184,6 +184,7 @@ export default async function gameView(root, args, ctx) {
       h("div.cr-head", "★ Game Review"),
       h("div.cr-coach", face(voice()), h("div.cr-bubble", voice() === "hikaru" ? opening(voice()) + " " : "", o.headline.replace(/\.$/, "") + ".")),
       h("div.cr-graph", mini.el),
+      o.opening_record ? h("div.small.muted", { style: "margin:2px 2px 8px" }, o.opening_record) : null,
       h("div.cr-grid", cells),
       button("Start Review", startReview, "primary cr-start"),
       mistakePlies().length ? button(`Retry my mistakes (${mistakePlies().length})`, () => startRetry(mistakePlies(), true), "small") : null);

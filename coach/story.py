@@ -71,6 +71,19 @@ def _accuracy(rows: list[dict]) -> float | None:
     return round(sum(values) / len(values)) if len(values) >= 3 else None
 
 
+def opening_record(db, game: dict) -> str:
+    """How often you have played this opening with this colour, and how it went (Chess.com's review shows the same)."""
+    if not game.get("opening"):
+        return ""
+    results = {r["result"]: r["n"] for r in db.query(
+        "SELECT result, COUNT(*) AS n FROM games WHERE opening=? AND user_color=? GROUP BY result", (game["opening"], game["user_color"]))}
+    total = sum(results.values())
+    if total < 2:
+        return ""
+    return (f"You have played the {game['opening']} as {game['user_color'].capitalize()} {total} times: "
+            f"{results.get('win', 0)} won, {results.get('draw', 0)} drawn, {results.get('loss', 0)} lost.")
+
+
 def build(game: dict, rows: list[dict]) -> dict | None:
     """`rows` are the analysed moves of the game, in order."""
     if not rows:

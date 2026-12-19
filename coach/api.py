@@ -233,6 +233,7 @@ class App:
         overview = None
         if rows and g["status"] == "done":
             overview = story.build(g, rows)
+            overview["opening_record"] = story.opening_record(self.db, g)
             for before, r, reply in zip([None] + rows, rows, rows[1:] + [None]):
                 e = explain.explain(r, g["user_color"], before, reply)
                 moves.append({

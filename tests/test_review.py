@@ -87,6 +87,22 @@ class ExplainTests(unittest.TestCase):
         self.assertEqual(told["better"].split(" Main line")[0], "a3 is stronger.")
 
 
+class OpeningRecordTests(TempDB):
+    def test_how_often_you_played_the_opening_and_how_it_went(self):
+        game = lambda gid: self.db.one("SELECT * FROM games WHERE id=?", (gid,))
+        first = self.add_game(1, result="win")
+        self.assertEqual(story.opening_record(self.db, game(first)), "")  # only this game: nothing to compare
+        self.add_game(2, result="loss")
+        self.add_game(3, result="loss")
+        self.add_game(4, result="draw")
+        self.assertEqual(story.opening_record(self.db, game(first)),
+                         "You have played the King's Pawn Game as Black 4 times: 1 won, 1 drawn, 2 lost.")
+        self.db.execute("UPDATE games SET user_color='white' WHERE id=?", (first,))  # another colour is counted apart
+        self.assertEqual(story.opening_record(self.db, game(first)), "")
+        self.db.execute("UPDATE games SET opening=NULL WHERE id=?", (first,))
+        self.assertEqual(story.opening_record(self.db, game(first)), "")
+
+
 class TrickyTests(unittest.TestCase):
     move = {**ExplainTests.row, "grade": "best", "loss": 0}
     reply = {"uci": "e7e5", "best_uci": "e7e5", "best_san": "e5", "gap": 20}
