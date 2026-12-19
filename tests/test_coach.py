@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import chess
 
 from coach import analysis, bots, cards, chat, human, importers, openings, plan, profile, progress, puzzles, report, tactics, window
 from coach.db import DB, day_add, now, today
-from coach.engine import Engine, EngineMissing, find_stockfish, win_percent
+from coach.engine import Engine, EngineMissing, find_stockfish, move_accuracy, win_percent
 from coach.jobs import Jobs
 from coach.api import App, Router
 
@@ -148,6 +149,14 @@ class SacrificeTests(unittest.TestCase):
         self.assertFalse(analysis.is_brilliant(board, move, True, 0.0, 50.0, 50.0, 0.0))
 
 
+class WorkerTests(unittest.TestCase):
+    def test_half_the_cores_up_to_six_and_never_none(self):
+        from coach.engine import default_workers
+        for cores, expected in ((None, 2), (1, 1), (2, 1), (4, 2), (8, 4), (16, 6), (64, 6)):
+            with unittest.mock.patch("os.cpu_count", return_value=cores):
+                self.assertEqual(default_workers(), expected, cores)
+
+
 class RegradeTests(TempDB):
     def test_stored_games_follow_the_new_rules_once(self):
         gid = self.add_game()
@@ -163,8 +172,38 @@ class RegradeTests(TempDB):
         self.assertEqual(grades, ["brilliant", "best"])
         summary = json.loads(self.db.one("SELECT summary FROM games")["summary"])
         self.assertEqual(summary["white"]["counts"], {"brilliant": 1})
-        self.assertEqual(summary["black"], {"accuracy": 80, "acpl": 20, "counts": {"best": 1}})
+        self.assertEqual(summary["black"], {"accuracy": 100.0, "acpl": 20, "counts": {"best": 1}})
         self.assertEqual(analysis.regrade(self.db), 0)
+
+    def test_stored_inaccuracies_become_mistakes_or_misses_at_seven_points(self):
+        gid = self.add_game()
+        self.db.update("games", "id", gid, {"summary": json.dumps({"white": {}, "black": {}})})
+        for ply, loss, grade in ((0, 8.0, "inaccuracy"), (1, 12.0, "mistake"), (2, 8.0, "inaccuracy"), (3, 6.0, "inaccuracy")):
+            self.add_move(gid, ply, loss=loss, grade=grade, uci="e2e4", best_uci="d2d4")
+        self.db.set("grading", 5)
+        analysis.regrade(self.db)
+        grades = [m["grade"] for m in self.db.query("SELECT grade FROM moves ORDER BY ply")]
+        # ply 0 follows no error; ply 2 follows the opponent's 12-point one and lets it go
+        self.assertEqual(grades, ["mistake", "mistake", "miss", "inaccuracy"])
+        self.assertEqual(json.loads(self.db.one("SELECT summary FROM games")["summary"])["white"]["counts"],
+                         {"mistake": 1, "miss": 1})
+
+    def test_stored_accuracy_follows_the_current_curve(self):
+        gid = self.add_game()  # the user plays black
+        for ply in range(6):
+            self.add_move(gid, ply, accuracy=10, loss=0.0 if ply != 3 else 10.0, grade="best" if ply != 3 else "mistake",
+                          fen=chess.STARTING_FEN, uci="e2e4", best_uci="e2e4" if ply != 3 else "d2d4")
+        self.db.update("games", "id", gid, {"summary": json.dumps({"white": {"accuracy": 1}, "black": {"accuracy": 1}})})
+        self.db.set("grading", 3)
+        version = self.db.version
+        analysis.regrade(self.db)
+        self.assertGreater(self.db.version, version)  # reports cached on the version must be rebuilt
+        accs = [m["accuracy"] for m in self.db.query("SELECT accuracy FROM moves ORDER BY ply")]
+        self.assertEqual(accs, [100.0, 100.0, 100.0, round(move_accuracy(10.0), 2), 100.0, 100.0])
+        game = self.db.one("SELECT user_accuracy, opp_accuracy, summary FROM games")
+        self.assertEqual(game["opp_accuracy"], 100.0)
+        self.assertLess(game["user_accuracy"], 100.0)
+        self.assertEqual(json.loads(game["summary"])["black"]["accuracy"], game["user_accuracy"])
 
 
 class ImportTests(TempDB):
@@ -185,6 +224,19 @@ class ImportTests(TempDB):
                "players": {"white": {"user": {"id": "alice", "name": "Alice"}}, "black": {"user": {"id": "bob", "name": "Bob"}}}}
         g = importers.lichess_game(raw, "Alice")
         self.assertEqual((g["result"], g["time_control"], g["end_time"]), ("win", "180+2", 1700000000))
+
+    def test_a_429_waits_a_full_minute_on_lichess_and_less_on_chesscom(self):
+        class Session:
+            def __init__(self):
+                self.answers = [429, 200]
+
+            def get(self, url, **_):
+                return type("R", (), {"status_code": self.answers.pop(0)})()
+
+        for url, wait in (("https://lichess.org/api/user/x", 60), ("https://api.chess.com/pub/player/x", 20)):
+            with unittest.mock.patch("coach.importers.time.sleep") as sleep:
+                importers._get(Session(), url)
+            sleep.assert_called_once_with(wait)
 
     def test_store_never_duplicates(self):
         g = importers.chesscom_game(self.raw(), "bob")

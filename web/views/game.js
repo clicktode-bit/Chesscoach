@@ -14,10 +14,10 @@ let listTab = "moves";
 let sideTab = "review";
 const SIDE_TABS = [["review", "Review"], ["engine", "Engine"], ["moves", "Moves"]];
 // The grades in the report, in chess.com's order.
-const REPORT = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
-// The ones chess.com shows before you open the list.
-const MAIN_GRADES = ["brilliant", "great", "best", "mistake", "miss", "blunder"];
-let allGrades = false;
+const REPORT = ["brilliant", "great", "tricky", "book", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
+// The short list, for people who fold the table up.
+const MAIN_GRADES = ["brilliant", "great", "tricky", "best", "mistake", "miss", "blunder"];
+let allGrades = true; // chess.com's screenshots show the whole table
 
 const label = (m) => `${m.number}${m.color === "white" ? "." : "…"} ${m.san}`;
 
@@ -167,7 +167,10 @@ export default async function gameView(root, args, ctx) {
         h("hr.cr-line"));
       for (const k of REPORT) {
         if (!allGrades && !MAIN_GRADES.includes(k)) continue;
-        const n = (c) => h("span.cr-num", { class: "c-" + k }, String(counts[c].counts[k] || 0));
+        // A Tricky move is counted as Tricky, not again as the Good move or Inaccuracy it also is.
+        const hidden = (c) => o.tricky?.[c] || {};
+        const total = (c) => (k === "tricky" ? Object.values(hidden(c)).reduce((a, b) => a + b, 0) : (counts[c].counts[k] || 0) - (hidden(c)[k] || 0));
+        const n = (c) => h("span.cr-num", { class: "c-" + k }, String(total(c)));
         cells.push(h("span.cr-label", GRADES[k][1]), n("white"), h("span.cr-icon", grade(k)), n("black"));
       }
       cells.push(h("button.cr-more", { type: "button", title: allGrades ? "Show fewer" : "Show every kind of move", "aria-expanded": String(allGrades),
@@ -184,6 +187,7 @@ export default async function gameView(root, args, ctx) {
       h("div.cr-head", "★ Game Review"),
       h("div.cr-coach", face(voice()), h("div.cr-bubble", voice() === "hikaru" ? opening(voice()) + " " : "", o.headline.replace(/\.$/, "") + ".")),
       h("div.cr-graph", mini.el),
+      o.opening_record ? h("div.small.muted", { style: "margin:2px 2px 8px" }, o.opening_record) : null,
       h("div.cr-grid", cells),
       button("Start Review", startReview, "primary cr-start"),
       mistakePlies().length ? button(`Retry my mistakes (${mistakePlies().length})`, () => startRetry(mistakePlies(), true), "small") : null);
@@ -232,11 +236,12 @@ export default async function gameView(root, args, ctx) {
       h("div.row", { style: "margin-top:8px" }, button("Find something better", () => startRetry([move.ply]), "small primary"), button("Continue the walk", resumeWalk, "small"))) : null;
     fill(detail,
       h("div.spread",
-        h("h2", { style: "margin:0;display:flex;gap:9px;align-items:center" }, grade(move.grade), h("span.mono", label(move))),
-        h("span.small.muted", `${GRADES[move.grade]?.[1] || ""}${mine ? "" : " · opponent"}`)),
+        h("h2", { style: "margin:0;display:flex;gap:9px;align-items:center" }, grade(move.explain.tricky ? "tricky" : move.grade), h("span.mono", label(move))),
+        h("span.small.muted", `${GRADES[e.tricky ? "tricky" : move.grade]?.[1] || ""}${mine ? "" : " · opponent"}`)),
       paused,
       bubble(voice(), says(voice(), move, mine), ...(bad ? [text(e.why), text(e.better, "Better: "), text(e.does, "What it does: ", "small")]
         : [text(e.does, "What it does: "), text(e.why), text(e.idea, null, "small"), text(e.reply, null, "small")]).filter(Boolean)),
+      e.tricky ? h("p.small", { style: "margin:0" }, h("strong", "Tricky: "), e.tricky) : null,
       e.threats.length ? h("div.small.muted.blue-key", `Blue: what ${move.san} now threatens.`) : null,
       move.peers ? h("p.small.crowd", { style: "margin:0" }, move.peers) : null,
       h("p.small.muted.mono", { style: "margin:0" }, `${e.eval_before} → ${e.eval_after}`,
@@ -326,7 +331,7 @@ export default async function gameView(root, args, ctx) {
   function startRetry(plies, whole = false) {
     stopWalk();
     toReview();
-    retry = { plies, whole, at: 0, solved: 0, tries: 0, missed: [] };
+    retry = { plies, whole, at: 0, solved: 0, tries: 0, missed: [], found: [] };
     ask();
   }
 
@@ -390,7 +395,7 @@ export default async function gameView(root, args, ctx) {
     retry.tries++;
     const good = uci === move.best_uci || GOOD.includes(verdict.grade);
     if (good) {
-      if (!retry.tried) { retry.tried = true; retry.solved++; }
+      if (!retry.tried) { retry.tried = true; retry.solved++; retry.found.push(move.ply); }
       retry.done = true;
     } else missed();
     fill(detail, retryHead(move),
@@ -436,9 +441,14 @@ export default async function gameView(root, args, ctx) {
       ctx.refresh();
     }, "small") : null;
     drawBar();
+    const would = h("p.small", { style: "margin:0" });
+    if (done.found.length) api(`/api/games/${id}/accuracy_if`, { plies: done.found }).then((a) => {
+      if (a.if_found > a.now) would.textContent = `Had you played the engine's choice ${done.found.length === 1 ? "there" : "in those positions"}, your accuracy would have been ${a.if_found}% instead of ${a.now}%.`;
+    }).catch(() => {});
     fill(detail,
       h("h2", { style: "margin:0" }, "Retry finished"),
       h("p", { style: "margin:0" }, `You found a strong move at the first try in ${done.solved} of ${done.plies.length} position${done.plies.length === 1 ? "" : "s"}.`),
+      would,
       done.missed.length ? h("p.muted.small", { style: "margin:0" }, waiting().length ? "Blunder cards bring positions back on later days." : "The ones you missed are already in your blunder cards.") : null,
       h("div.row", add, button("Back to the overview", () => go(0), "primary small"),
         done.missed.length ? button("Retry the missed ones", () => startRetry(done.missed), "small") : null));

@@ -116,7 +116,7 @@ class App:
 
     def add_account(self, body):
         platform = body.get("platform")
-        if platform not in importers.PLATFORMS:
+        if not isinstance(platform, str) or platform not in importers.PLATFORMS:  # a list would crash the lookup
             raise ValueError("Choose Chess.com or Lichess.")
         name = importers.verify_user(platform, str(body.get("username", "")))
         if self.db.one("SELECT id FROM accounts WHERE platform=? AND lower(username)=lower(?)", (platform, name)):
@@ -196,8 +196,9 @@ class App:
             where.append("time_class=?")
             args.append(query["time"])
         if query.get("q"):
-            where.append("(opp_name LIKE ? OR opening LIKE ?)")
-            args += [f"%{query['q']}%"] * 2
+            where.append("(opp_name LIKE ? ESCAPE '\\' OR opening LIKE ? ESCAPE '\\')")
+            like = query["q"].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            args += [f"%{like}%"] * 2
         if query.get("review") == "todo":
             where.append(f"status='done' AND {HAS_MISTAKE} AND NOT {REVIEWED}")
         elif query.get("review") == "done":
@@ -232,8 +233,12 @@ class App:
         overview = None
         if rows and g["status"] == "done":
             overview = story.build(g, rows)
-            for before, r in zip([None] + rows, rows):
-                e = explain.explain(r, g["user_color"], before)
+            overview["opening_record"] = story.opening_record(self.db, g)
+            overview["tricky"] = {"white": {}, "black": {}}  # Good moves and Inaccuracies that are Tricky, by colour
+            for before, r, reply in zip([None] + rows, rows, rows[1:] + [None]):
+                e = explain.explain(r, g["user_color"], before, reply)
+                if e["tricky"]:
+                    overview["tricky"][r["color"]][r["grade"]] = overview["tricky"][r["color"]].get(r["grade"], 0) + 1
                 moves.append({
                     "ply": r["ply"], "color": r["color"], "number": r["move_number"], "san": r["san"], "uci": r["uci"],
                     "fen": r["fen"], "best_uci": r["best_uci"], "best_san": r["best_san"], "grade": r["grade"],
@@ -273,6 +278,18 @@ class App:
                         "ts=excluded.ts, found=COALESCE(excluded.found, found), total=COALESCE(excluded.total, total)",
                         (gid, now(), found, total))
         return {"review": self._review(gid)}
+
+    def accuracy_if(self, gid, body):
+        """What the game's accuracy would have been had the given plies been played as the engine's choice."""
+        g = self.db.one("SELECT user_color, user_accuracy FROM games WHERE id=? AND status='done'", (gid,))
+        plies = body.get("plies")
+        if not g:
+            raise ValueError("That game has not been analysed yet.")
+        if not (isinstance(plies, list) and len(plies) <= 1000 and all(type(p) is int for p in plies)):
+            raise ValueError("Bad request.")
+        rows = self.db.query("SELECT ply, color, accuracy, eval_before, cp_loss, grade FROM moves WHERE game_id=? ORDER BY ply", (gid,))
+        fixed = [dict(r, accuracy=100.0, cp_loss=0) if r["ply"] in plies and r["color"] == g["user_color"] else r for r in rows]
+        return {"now": g["user_accuracy"], "if_found": analysis.summarise(fixed)[g["user_color"]]["accuracy"]}
 
     def delete_game(self, gid):
         self.db.execute("DELETE FROM games WHERE id=?", (gid,))
@@ -518,6 +535,7 @@ def routes(app: App):
         ("GET", r"/api/games/(\d+)", lambda b, q, i: app.game(int(i))),
         ("POST", r"/api/games/(\d+)/delete", lambda b, q, i: app.delete_game(int(i))),
         ("POST", r"/api/games/(\d+)/analyze", lambda b, q, i: app.analyse_again(int(i))),
+        ("POST", r"/api/games/(\d+)/accuracy_if", lambda b, q, i: app.accuracy_if(int(i), b)),
         ("POST", r"/api/games/(\d+)/reviewed", lambda b, q, i: app.mark_reviewed(int(i), b)),
         ("POST", r"/api/analysis/retry", lambda b, q: (app.db.execute("UPDATE games SET status='pending', error=NULL WHERE status='error'"), app.jobs.notify(), {"ok": True})[2]),
         ("POST", r"/api/analysis/redo", lambda b, q: (app.db.execute("UPDATE games SET status='pending' WHERE status IN ('done','error')"), app.db.bump(), app.jobs.notify(), {"ok": True})[3]),

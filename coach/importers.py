@@ -40,7 +40,7 @@ def _get(session, url, accept="application/json", params=None, stream=False):
             time.sleep(2 * (attempt + 1))
             continue
         if r.status_code == 429:
-            time.sleep(20 * (attempt + 1))
+            time.sleep(60 if label == "Lichess" else 20 * (attempt + 1))  # Lichess asks for a full minute after a 429
             continue
         if r.status_code == 404:
             raise ImportError_(f"That username was not found on {label}.")

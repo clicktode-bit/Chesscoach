@@ -185,7 +185,7 @@ async function render() {
   }
 }
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => { if (state) render(); }); // startup renders once the state has loaded
 window.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
   view?.onKey?.(e);

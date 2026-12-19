@@ -118,7 +118,7 @@ concrete point get a short, plain one. How good a move is always comes from Stoc
   shows on the board (material given up, a chance missed, a chased piece, an open file next to
   the king, an isolated or doubled pawn, a passed pawn given away and so on).
 - **Badges on the board** show each move's grade on the square it landed on: brilliant, great,
-  best, excellent, book, inaccuracy, missed chance, mistake and blunder (a good move gets none).
+  best, excellent, book, inaccuracy, miss, mistake and blunder (a good move gets none).
   They are chess.com's own pictures in your own build, and plain round badges (!!, !, ★, ✓, B, ?!,
   ×, ?, ??) in the build for friends. The **Green** board is the default for new installs.
 - **Time per move**: under the move list, bars show how many seconds each move took: yours green,
@@ -175,7 +175,7 @@ under a minute on a fast PC, a few minutes on a slow one, and runs in the backgr
 - **Estimated Elo** is the rating that would explain your results against those opponents.
 - **Your Elos** move your rating up or down by how you compare with your opponents in
   that skill. They are rough guides, not official ratings.
-- **Accuracy** is this app's own calculation, so it will not exactly match Chess.com or Lichess.
+- **Accuracy** is this app's own calculation, so it will not exactly match Chess.com or Lichess. Its move curve was fitted to one player's Chess.com games and typically lands within about 6 points of Chess.com's number for a game (about 1 to 2 points off on average).
 
 ## Move grades
 
@@ -305,3 +305,15 @@ repository (too large). Get Stockfish's "universal" Windows build from the
 `tools\` rebuild the puzzle pack and opening names from the Lichess downloads.
 The repository also leaves out chess.com's artwork, so a build from a fresh clone is the friends
 build (`python build.py --friends`).
+
+### Running the tests
+
+The Python tests are above. The interface code in `web/` has a small separate suite in `webtests/`,
+run with Node's built-in test runner (no `npm install`; passes on Node 18, 20, 22 and 24):
+
+```powershell
+cd D:\ai\chesscoach; node --test webtests
+```
+
+It covers the pure parts of `charts.js`, `board.js`, `voice.js` and `ui.js`, with and without chess.com's
+artwork. `python build.py` runs it after the Python tests when Node is installed, and says so when it is not.

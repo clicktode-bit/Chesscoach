@@ -13,7 +13,7 @@ BIG = 20.0          # a loss of winning chances too large for a small change in 
 GRADE_TEXT = {
     "brilliant": "Brilliant", "great": "Great move", "best": "Best move", "excellent": "Excellent",
     "good": "Good", "book": "Book move", "inaccuracy": "Inaccuracy", "mistake": "Mistake",
-    "miss": "Missed chance", "blunder": "Blunder",
+    "miss": "Miss", "blunder": "Blunder",
 }
 
 
@@ -216,8 +216,23 @@ def likely_reply(row: dict, board: chess.Board, punish: list[dict]) -> str:
     return f"Expected next: {punish[0]['san']}, which {narrate.clauses(does)}."
 
 
-def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
-    """Everything the interface needs to discuss one analysed move. `before` is the move before it."""
+TRICKY_GAP = 15  # win-chance points between the opponent's best reply and their second best
+
+
+def tricky(row: dict, reply: dict | None) -> str:
+    """Chess.com: "a Good move or an Inaccuracy that puts your opponent in a hard spot". The rest of its rule is
+    not published; "hard spot" is read here as the opponent having one good answer (second best 15+ points worse).
+    `reply` is the next move."""
+    if not reply or row["grade"] not in ("good", "inaccuracy"):
+        return ""
+    if (reply.get("gap") or 0) < TRICKY_GAP or not reply.get("best_san"):
+        return ""
+    found = reply["uci"] == reply["best_uci"]
+    return f"Your opponent has one good reply, {reply['best_san']}, and {'found it' if found else 'missed it'}."
+
+
+def explain(row: dict, user_color: str, before: dict | None = None, reply: dict | None = None) -> dict:
+    """Everything the interface needs to discuss one analysed move. `before` is the move before it, `reply` the one after."""
     board = chess.Board(row["fen"])
     color = row["color"]
     you = color == user_color
@@ -229,7 +244,7 @@ def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
     subject = "You" if you else "Your opponent"
     out = {
         "headline": f"{row['move_number']}{'.' if color == 'white' else '...'} {row['san']} — {GRADE_TEXT.get(grade, grade)}",
-        "grade": grade, "why": "", "better": "", "swing": "", "does": "", "idea": "", "reply": "", "threats": [],
+        "grade": grade, "why": "", "better": "", "swing": "", "does": "", "idea": "", "reply": "", "threats": [], "tricky": tricky(row, reply),
         "best_line": best_line, "punish_line": punish_line,
         "eval_before": format_eval(row["eval_before"]), "eval_after": format_eval(row["eval_after"]),
     }
@@ -248,7 +263,7 @@ def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
         ahead = narrate.outcome_of_line(board, [row["uci"]] + [s["uci"] for s in punish_line])
         if ahead is not None and ahead >= 2:
             out["does"] += " In the expected line this wins material."
-    if row["uci"] != row["best_uci"] and row["loss"] >= 2:
+    if row["uci"] != row["best_uci"] and row["loss"] >= 2 and grade != "book":  # theory is not criticised
         out["why"] = why_bad(row, board, you, taken)
         out["better"] = why_best(row, board)
         a, b = standing(row["win_before"]), standing(row["win_after"])

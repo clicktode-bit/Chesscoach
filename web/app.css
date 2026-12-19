@@ -604,7 +604,7 @@ button.moment-row:hover:not(:disabled) { border-color: var(--accent-line); }
 .cr-start { width: 100%; padding: 14px; font-size: 20px; font-weight: 800; }
 .c-brilliant { color: #1baca6; } .c-great { color: #5c8bb0; } .c-best { color: #96bc4b; } .c-excellent { color: #96af8b; }
 .c-good { color: #a9a9a9; } .c-book { color: #a88865; } .c-inaccuracy { color: #f7c631; } .c-mistake { color: #ffa459; }
-.c-miss { color: #ff7769; } .c-blunder { color: #ca3431; }
+.c-miss { color: #ff7769; } .c-blunder { color: #ca3431; } .c-tricky { color: #8f74e8; }
 .cr-notes summary { cursor: pointer; color: var(--ink-2); font-size: 13.5px; }
 /* On the start screen the card stands alone, as on chess.com. */
 .pane.overview > .best, .pane.overview > .coach-bar { display: none; }

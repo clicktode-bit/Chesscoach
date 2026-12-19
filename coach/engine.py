@@ -122,8 +122,8 @@ def find_stockfish(configured: str = "") -> str:
 
 
 def default_workers() -> int:
-    # Leave most of the machine free for the person using it.
-    return max(1, min(6, (os.cpu_count() or 4) // 4))
+    # Half the cores: the engines run at below-normal priority, so the machine stays usable, and a thousand games take half the time.
+    return max(1, min(6, (os.cpu_count() or 4) // 2))
 
 
 class Engine:
@@ -246,7 +246,13 @@ def pov(cp: int, color: str) -> int:
 
 
 def move_accuracy(loss: float) -> float:
-    return max(0.0, min(100.0, 103.1668 * math.exp(-0.04354 * loss) - 3.1669))
+    """Accuracy of one move from the win-chance points it gave up.
+
+    The rate (and the mix in game_accuracy) was fitted to 309 of one player's Chess.com games against the accuracy
+    Chess.com shows for them: the old Lichess curve (0.04354) came out 4 points too high. Fitted on the
+    earlier half of the games by date and checked on the later half: the typical gap to Chess.com is 5.9 points.
+    """
+    return max(0.0, min(100.0, 100.0 * math.exp(-0.06 * loss)))
 
 
 def format_eval(cp: int) -> str:

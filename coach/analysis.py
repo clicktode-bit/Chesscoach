@@ -17,7 +17,14 @@ from .engine import MATE_CP, Engine, move_accuracy, pov, win_percent
 CLOCK_RE = re.compile(r"\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]")
 ERROR_GRADES = ("inaccuracy", "miss", "mistake", "blunder")
 BRILLIANT_LOSS = 2.0  # win-chance points a sacrifice may give away against the engine's choice
-GRADING = 3  # raise when the grading rules change, so that stored games are graded again
+MISTAKE_LOSS = 7.0  # win-chance points from which a move is a mistake, not an inaccuracy
+GRADING = 6  # raise when the grading rules change, so that stored games are graded again
+
+
+def node_comment(node) -> str:
+    """A PGN node's comment text: python-chess 1.x calls it `comment`, 2.x keeps a list in `comments`."""
+    comment = getattr(node, "comment", None)
+    return comment if comment is not None else " ".join(node.comments)
 
 
 def parse_clock(comment: str):
@@ -65,7 +72,7 @@ def grade_for_loss(loss: float) -> str:
         return "excellent"
     if loss < 5:
         return "good"
-    if loss < 10:
+    if loss < MISTAKE_LOSS:
         return "inaccuracy"
     if loss < 20:
         return "mistake"
@@ -106,14 +113,14 @@ def regrade(db, should_stop=None) -> int:
     if db.scalar("SELECT 1 FROM games WHERE status='done' LIMIT 1"):
         # so that a bad rule change can be undone; an interrupted run must not replace it with a half-changed copy
         db.snapshot(f"before-grading-{GRADING}", keep_first=True)
-    changed = 0
-    for game in db.query("SELECT id, summary FROM games WHERE status='done'"):
+    changed, rewritten = 0, False
+    for game in db.query("SELECT id, summary, user_color FROM games WHERE status='done'"):
         if should_stop and should_stop():
             return changed
-        rows = db.query("SELECT ply, color, fen, uci, best_uci, loss, win_before, win_after, gap, grade "
+        rows = db.query("SELECT ply, color, fen, uci, best_uci, loss, win_before, win_after, gap, grade, accuracy, eval_before "
                         "FROM moves WHERE game_id=? ORDER BY ply", (game["id"],))
         updates, previous, earlier = {}, None, None
-        for r in rows:
+        for i, r in enumerate(rows):
             board, move = chess.Board(r["fen"]), chess.Move.from_uci(r["uci"])
             recapture = previous == move.to_square and board.is_capture(move)
             previous = move.to_square if board.is_capture(move) else None
@@ -122,6 +129,10 @@ def regrade(db, should_stop=None) -> int:
                 continue
             is_best = r["uci"] == r["best_uci"]
             grade = r["grade"]
+            if grade == "inaccuracy" and r["loss"] >= MISTAKE_LOSS:
+                before = rows[i - 1] if i else None
+                missed = before and before["loss"] >= 10 and r["win_after"] >= 100 - before["win_before"] - 5
+                grade = "miss" if missed else "mistake"
             if is_brilliant(board, move, is_best, r["loss"], r["win_before"], r["win_after"], r["gap"] or 0.0, last):
                 grade = "brilliant"
             elif grade == "brilliant":
@@ -129,24 +140,35 @@ def regrade(db, should_stop=None) -> int:
                          if is_best or r["loss"] < 0.5 else grade_for_loss(r["loss"]))
             if grade != r["grade"]:
                 updates[r["ply"]] = grade
-        if not updates:
-            continue
+        # the accuracy of every move follows the current curve, so a change to it reaches stored games too
+        wins = [win_percent(r["eval_before"]) for r in rows]
+        accuracy = {r["ply"]: round(100.0 if updates.get(r["ply"], r["grade"]) == "book" else move_accuracy(r["loss"]), 2)
+                    for r in rows}
         summary = json.loads(game["summary"] or "{}")
+        scores = {}
         for color in ("white", "black"):
             if color in summary:
                 counts: dict[str, int] = {}
-                for r in rows:
-                    if r["color"] == color:
-                        grade = updates.get(r["ply"], r["grade"])
-                        counts[grade] = counts.get(grade, 0) + 1
+                mine = [(i, r) for i, r in enumerate(rows) if r["color"] == color]
+                for _, r in mine:
+                    grade = updates.get(r["ply"], r["grade"])
+                    counts[grade] = counts.get(grade, 0) + 1
                 summary[color]["counts"] = counts
+                summary[color]["accuracy"] = scores[color] = game_accuracy([accuracy[r["ply"]] for _, r in mine], [wins[i] for i, _ in mine])
         with db.tx():
-            for ply, grade in updates.items():
-                db.execute("UPDATE moves SET grade=? WHERE game_id=? AND ply=?", (grade, game["id"], ply))
-            db.update("games", "id", game["id"], {"summary": json.dumps(summary)})
+            for r in rows:
+                if updates.get(r["ply"]) or accuracy[r["ply"]] != r["accuracy"]:
+                    db.execute("UPDATE moves SET grade=?, accuracy=? WHERE game_id=? AND ply=?",
+                               (updates.get(r["ply"], r["grade"]), accuracy[r["ply"]], game["id"], r["ply"]))
+            fields = {"summary": json.dumps(summary)}
+            if game["user_color"] in scores:
+                fields["user_accuracy"] = scores[game["user_color"]]
+                fields["opp_accuracy"] = scores["black" if game["user_color"] == "white" else "white"]
+            db.update("games", "id", game["id"], fields)
         changed += len(updates)
+        rewritten = rewritten or any(accuracy[r["ply"]] != r["accuracy"] for r in rows)
     db.set("grading", GRADING)
-    if changed:
+    if changed or rewritten:  # cached reports are keyed on the version, so they must not keep the old accuracies
         db.bump()
     return changed
 
@@ -162,7 +184,7 @@ def game_accuracy(accs: list[float], wins: list[float]) -> float | None:
         weights.append(max(0.5, min(12.0, statistics.pstdev(seg) if len(seg) > 1 else 0.5)))
     weighted = sum(a * w for a, w in zip(accs, weights)) / sum(weights)
     harmonic = len(accs) / sum(1.0 / max(a, 1.0) for a in accs)
-    return round((weighted + harmonic) / 2, 1)
+    return round(0.75 * weighted + 0.25 * harmonic, 1)  # the mix that fitted Chess.com's numbers best
 
 
 def _mover_mate(mate, color: str, cp: int):
@@ -278,7 +300,7 @@ def analyse_game(row: dict, engine: Engine, nodes: int, cache: dict | None = Non
             else:
                 mistake_type = "positional"
 
-        clock_after = parse_clock(node.comment)
+        clock_after = parse_clock(node_comment(node))
         clock_before = clocks[color]
         spent = None
         if clock_after is not None:

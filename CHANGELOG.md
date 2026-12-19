@@ -2,6 +2,28 @@
 
 Newest first. This file started as the overnight report of 3 December 2026 and has been renamed.
 
+## Unreleased
+
+- **Mistakes**: a move now counts as a Mistake from 7 points of win chance lost, not 10, so more of what Chess.com calls a mistake is caught (on 16 of its reviewed games: 125 of 144 errors instead of 114, with 26 wrong flags instead of 6). Fewer moves are called Inaccuracy. Only the label changed: the profile, reports and coach chat still pick out moves losing 10 or more points, and the Book and Miss rules still use 10. Games you already analysed are regraded on first start, without the engine; a copy of your data is kept first.
+- **Game search**: `%` and `_` typed in the search box are plain text now. Before, a lone `%` matched every game.
+- **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
+- **Analysis with python-chess 2**: a fresh `pip install -r requirements.txt` now installs python-chess 2.0, which renamed
+  the PGN `comment` attribute; every game then failed to analyse. Clock times are read in a way that works with both versions.
+- **Game review**: a Good move or Inaccuracy that leaves your opponent one good reply now says **Tricky** on its card, as Chess.com's review does
+  (Chess.com defines Tricky as "a Good move or an Inaccuracy that puts your opponent in a hard spot"; its "hard spot" test is not public, so here it means the reply has one good answer, 15 or more points better than the second best).
+- **Game review**: under the graph, a line says how often you have played that opening with that colour and how those games went
+- **Ask the coach**: "what is my accuracy?" now gets an answer (last 10 games against the 10 before, and over all analysed games)
+- **Game review**: when a retry ends, it says what your accuracy would have been had you played the moves you found
+- **Analysis speed**: with the setting on Automatic, games are analysed on half the cores (was a quarter), so a long backlog should take about half as long on an otherwise idle machine (measured 1.8 times faster with two workers instead of one on a 4-core test machine; not timed on Windows). With one worker a run repeats exactly. With several, games share the early positions they have in common, so a few moves per hundred come out a fraction of a point different from run to run, as before. The engines already run at low priority; "Games analysed at once" in Settings sets it by hand
+- **Game review card**: the label table now follows Chess.com's order (Brilliant, Great, Tricky, Book, Best, Excellent, Good, Inaccuracy, Mistake, Miss, Blunder), shows every row, has a Tricky row with its own purple badge, and calls "Missed chance" **Miss**. A Tricky move is counted as Tricky and no longer also as Good or Inaccuracy, as in Chess.com's table (whose rows add up to the number of moves).
+- **Charts**: a day with many games no longer prints the same date under the chart again and again
+- **Accuracy**: the move curve and the way moves are combined into a game number were fitted to 309 real Chess.com games, so the percentage now sits closer to the number Chess.com shows (fitted on the earlier games and checked on the later half by date: the average gap went from 3.7 to 1.4 points and the typical gap from 7.9 to 5.9). Games you already analysed are recalculated on first start, without the engine; a copy of your data is kept first.
+- **Game review**: a move marked Book is no longer followed by "a better move was available" text.
+- **Analysis board**: with no engine the Best move box says "Engine unavailable" instead of spinning "Thinking…".
+- **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs
+  them after the Python tests when Node is installed. Two Python tests no longer fail on a copy without the
+  engine or chess.com's artwork.
+
 ## Version 1.1.0 (19 December)
 
 - **Engine check**: the app now tries Stockfish before using it. If this PC cannot run it, Settings

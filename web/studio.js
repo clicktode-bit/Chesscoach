@@ -125,7 +125,7 @@ export function studio({ ctx, onMove, onStep, onReset }) {
         h("span.move", h("img", { src: pieceSrc(side + piece), alt: "" }), san), evalChip(top.cp));
     } else {
       fill(best, h("span.tag", "BEST MOVE"),
-        view.engine ? h("span.row.muted", h("span.spinner"), "Thinking…") : h("span.muted", "Engine is off"),
+        pos.failed ? h("span.muted", "Engine unavailable") : view.engine ? h("span.row.muted", h("span.spinner"), "Thinking…") : h("span.muted", "Engine is off"),
         pos.cp !== null && pos.cp !== undefined ? evalChip(pos.cp) : null);
     }
     if (!result || !view.engine || result.over) return fill(lines);
@@ -144,6 +144,7 @@ export function studio({ ctx, onMove, onStep, onReset }) {
   async function search() {
     if (!alive || pos.quiet) return;
     const mine = (ticket = newTicket());
+    pos.failed = false; // a retry shows the spinner again
     if (!view.engine) { pos.result = null; paint(); drawPanel(); return; }
     const fen = pos.fen;
     const steps = [...new Set([Math.min(12, depth), Math.min(17, depth), depth])];
@@ -159,7 +160,11 @@ export function studio({ ctx, onMove, onStep, onReset }) {
         if (!more) return;
       }
     } catch (error) {
-      if (mine === ticket && alive) fill(lines, h("div.card.muted", error.message));
+      if (mine === ticket && alive) {
+        pos.failed = true; // otherwise the panel keeps spinning "Thinking…" beside the error
+        drawPanel();
+        fill(lines, h("div.card.muted", error.message));
+      }
     }
   }
 

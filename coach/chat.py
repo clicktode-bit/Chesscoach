@@ -277,6 +277,22 @@ def briefing(db, prof=None):
                   follow=["Why do I keep losing?", "How do I stop blundering?", "What am I good at?", "Review my last game"])
 
 
+def accuracy_report(db):
+    """Average accuracy lately, against the games before."""
+    games, _ = profile.load(db)
+    games = [g for g in _real(games) if g["user_accuracy"] is not None]
+    if not games:
+        return _no_data()
+    recent, before = games[-10:], games[-20:-10]
+    line = f"Your accuracy over your last {_plural(len(recent), 'game')} is **{_accuracy(recent)}%**"
+    if len(before) >= 5:
+        line += f", against {_accuracy(before)}% in the {len(before)} before"
+    line += f". Over all {len(games)} analysed games it is {_accuracy(games)}%."
+    return _reply(line + "\nAccuracy says how close your moves were to the engine's choices, from 0 to 100. "
+                  "Chess.com's own number can differ by a few points.",
+                  follow=["How am I improving?", "Where do I blunder?", "Review my last game"])
+
+
 def work_on(db, prof):
     if not prof["order"]:
         return _reply("I need a few more analysed games before I can rank your weaknesses.",
@@ -897,6 +913,8 @@ def _dispatch(db: DB, q: str, context: dict, last: dict) -> dict:
         return strengths_report(db, prof)
     if re.search(r"(get|become|play|make me) better|win more|climb|(gain|raise|increase) (my )?(rating|elo|points)|how (do|can|to)( i)? improve$", q):
         return work_on(db, prof)
+    if re.search(r"\baccura", q):
+        return accuracy_report(db)
     if re.search(r"\brating\b|\belo\b|how (good|strong) am i|what level am i", q):
         return rating_report(db)
     if re.search(r"\bwon\b|winning|convert|conversion|\bahead\b|throw|\bblow", q):

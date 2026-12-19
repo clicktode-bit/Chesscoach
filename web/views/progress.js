@@ -7,7 +7,7 @@ function delta(now, before, unit, higherIsBetter) {
   const d = Math.round((now - before) * 10) / 10;
   if (!d) return h("div.sub", "same as the week before");
   const good = d > 0 === higherIsBetter;
-  return h("div.sub", { style: `color:var(${good ? "--good-text" : "--critical"})` }, `${d > 0 ? "▲" : "▼"} ${Math.abs(d)}${unit} vs the week before`);
+  return h("div.sub", { style: `color:var(${good ? "--good-text" : "--critical"})` }, `${d > 0 ? "▲" : "▼"} ${Math.abs(d)}${Math.abs(d) === 1 ? unit.replace(/s$/, "") : unit} vs the week before`);
 }
 
 const shortDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });

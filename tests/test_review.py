@@ -5,7 +5,8 @@ import unittest
 
 import chess
 
-from coach import explain, narrate, story
+from coach import analysis, explain, narrate, story
+from coach.engine import move_accuracy
 from coach.api import App, Router
 from coach.db import now
 
@@ -84,6 +85,51 @@ class ExplainTests(unittest.TestCase):
         told = explain.explain({**self.row, "uci": "f2f3", "san": "f3", "best_uci": "a2a3", "best_san": "a3",
                                 "grade": "inaccuracy", "loss": 6, "win_after": 46}, "white")
         self.assertEqual(told["better"].split(" Main line")[0], "a3 is stronger.")
+
+
+class OpeningRecordTests(TempDB):
+    def test_how_often_you_played_the_opening_and_how_it_went(self):
+        game = lambda gid: self.db.one("SELECT * FROM games WHERE id=?", (gid,))
+        first = self.add_game(1, result="win")
+        self.assertEqual(story.opening_record(self.db, game(first)), "")  # only this game: nothing to compare
+        self.add_game(2, result="loss")
+        self.add_game(3, result="loss")
+        self.add_game(4, result="draw")
+        self.assertEqual(story.opening_record(self.db, game(first)),
+                         "You have played the King's Pawn Game as Black 4 times: 1 won, 1 drawn, 2 lost.")
+        self.add_game(5, result="win", platform="sparring")  # a bot game says nothing about how you play people
+        self.assertTrue(story.opening_record(self.db, game(first)).endswith("4 times: 1 won, 1 drawn, 2 lost."))
+        self.db.execute("UPDATE games SET user_color='white' WHERE id=?", (first,))  # another colour is counted apart
+        self.assertEqual(story.opening_record(self.db, game(first)), "")
+        self.db.execute("UPDATE games SET opening=NULL WHERE id=?", (first,))
+        self.assertEqual(story.opening_record(self.db, game(first)), "")
+
+
+class TrickyTests(unittest.TestCase):
+    move = {**ExplainTests.row, "grade": "good", "loss": 3}
+    reply = {"uci": "e7e5", "best_uci": "e7e5", "best_san": "e5", "gap": 20}
+
+    def test_a_sound_move_with_one_good_answer_is_tricky(self):
+        self.assertEqual(explain.tricky(self.move, self.reply), "Your opponent has one good reply, e5, and found it.")
+        self.assertIn("missed it", explain.tricky(self.move, {**self.reply, "uci": "a7a6"}))
+
+    def test_when_it_is_not_tricky(self):
+        self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 14.9}), "")       # the reply has choices
+        self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 15}) != "", True)  # the edge
+        self.assertNotEqual(explain.tricky({**self.move, "grade": "inaccuracy", "loss": 7}, self.reply), "")  # Chess.com: Good or Inaccuracy
+        for grade in ("best", "excellent", "great", "mistake", "blunder", "miss", "brilliant"):
+            self.assertEqual(explain.tricky({**self.move, "grade": grade}, self.reply), "", grade)
+        self.assertEqual(explain.tricky({**self.move, "grade": "book"}, self.reply), "")
+        self.assertEqual(explain.tricky(self.move, None), "")  # the last move of the game
+        self.assertEqual(explain.explain(self.move, "white", None, self.reply)["tricky"], explain.tricky(self.move, self.reply))
+
+
+class BookMoveTests(unittest.TestCase):
+    def test_a_book_move_is_not_criticised_even_when_the_engine_prefers_another(self):
+        row = {**ExplainTests.row, "uci": "f2f3", "san": "f3", "best_uci": "e2e4", "best_san": "e4", "grade": "book", "loss": 6, "win_after": 46}
+        said_ = explain.explain(row, "white")
+        self.assertEqual((said_["why"], said_["better"], said_["swing"]), ("A well-known opening move.", "", ""))
+        self.assertTrue(explain.explain({**row, "grade": "inaccuracy"}, "white")["better"])  # not book: still explained
 
 
 def told(fen, uci, best, line, pv, you=True, **extra):
@@ -222,6 +268,21 @@ class ReviewRouteTests(TempDB):
         self.assertEqual(data["overview"]["mistakes"], [9])
         self.assertTrue(all(m["explain"]["does"] for m in data["moves"]))
 
+    def test_accuracy_if_you_had_found_the_move(self):
+        gid = self.add_game(1, end=now())
+        for ply in range(30):
+            self.add_move(gid, ply, **(dict(HUNG, accuracy=20, cp_loss=300, eval_before=200) if ply == 9 else {}))
+        self.db.bump()
+        post = lambda body, g=gid: self.router.call("POST", f"/api/games/{g}/accuracy_if", body)
+        status, data = post({"plies": [9]})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["now"], 60.0)
+        self.assertGreater(data["if_found"], 95)
+        self.assertEqual(post({"plies": [8]})[1]["if_found"], post({"plies": []})[1]["if_found"])  # white's ply is not the user's
+        for bad in ({}, {"plies": "9"}, {"plies": ["9"]}, {"plies": [True]}):
+            self.assertNotEqual(post(bad)[0], 200, bad)
+        self.assertNotEqual(post({"plies": [9]}, 999)[0], 200)
+
     def test_marking_a_game_as_reviewed(self):
         lost = self.add_game(1, end=now() - 100)
         won = self.add_game(2, end=now() - 50, result="win")
@@ -264,6 +325,44 @@ class ReviewRouteTests(TempDB):
         self.assertIn("threats", data)
         bad = {"fen": chess.STARTING_FEN, "uci": "e2e5"}
         self.assertNotEqual(self.router.call("POST", "/api/judge", {"fen": board.fen(), "uci": "e7e5", "previous": bad})[0], 200)
+
+class ClockCommentTests(unittest.TestCase):
+    def test_clock_times_are_read_whatever_the_chess_library_calls_the_comment(self):
+        import io
+        import chess.pgn
+        game = chess.pgn.read_game(io.StringIO("1. e4 { [%clk 0:09:58] } e5 { [%clk 0:09:57.5] } 2. Nf3 *"))
+        found = [analysis.parse_clock(analysis.node_comment(n)) for n in game.mainline()]
+        self.assertEqual(found, [598.0, 597.5, None])
+
+
+class GradeBandTests(unittest.TestCase):
+    """The loss bands, in win-chance points. Chess.com's help article is reported to give 0.02, 0.05, 0.10 and 0.20
+    expected points (unconfirmed first-hand); Mistake starts at 7 here because on the labels in
+    data/chesscom_reviews.json that catches more of their errors with our engine's numbers."""
+
+    def test_the_bands_and_their_edges(self):
+        # Source: the search tool's summary of support.chess.com article 8572705 (the page itself is behind a bot check).
+        grade = analysis.grade_for_loss
+        expected = [(0, "excellent"), (1.99, "excellent"), (2, "good"), (4.99, "good"), (5, "inaccuracy"),
+                    (6.99, "inaccuracy"), (7, "mistake"), (19.99, "mistake"), (20, "blunder"), (100, "blunder")]
+        for loss, name in expected:
+            self.assertEqual(grade(loss), name, loss)
+
+    def test_accuracy_falls_as_the_loss_grows(self):
+        values = [move_accuracy(x) for x in (0, 2, 5, 10, 20, 50, 100)]
+        self.assertEqual(values[0], 100.0)
+        self.assertEqual(values, sorted(values, reverse=True))
+        self.assertGreaterEqual(values[-1], 0.0)
+
+    def test_the_engines_choice_is_great_only_when_it_is_the_only_good_move(self):
+        board, move = chess.Board(), chess.Move.from_uci("e2e4")
+        top = lambda **o: analysis.top_grade(board, move, **{"is_best": True, "win_after": 50, "gap": 0.0, "recapture": False, **o})
+        self.assertEqual(top(), "best")
+        self.assertEqual(top(is_best=False), "excellent")
+        self.assertEqual(top(gap=15), "great")
+        self.assertEqual(top(gap=14.9), "best")
+        self.assertEqual(top(gap=40, recapture=True), "best")  # taking back is not praised
+        self.assertEqual(top(gap=40, win_after=29), "best")    # an only move in a lost game is not "great"
 
 
 if __name__ == "__main__":
