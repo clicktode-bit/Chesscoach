@@ -116,7 +116,7 @@ class App:
 
     def add_account(self, body):
         platform = body.get("platform")
-        if platform not in importers.PLATFORMS:
+        if not isinstance(platform, str) or platform not in importers.PLATFORMS:  # a list would crash the lookup
             raise ValueError("Choose Chess.com or Lichess.")
         name = importers.verify_user(platform, str(body.get("username", "")))
         if self.db.one("SELECT id FROM accounts WHERE platform=? AND lower(username)=lower(?)", (platform, name)):

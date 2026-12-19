@@ -309,6 +309,10 @@ class NewRouteTests(TempDB):
         self.app.close()
         super().tearDown()
 
+    def test_linking_an_account_with_a_wrong_kind_of_platform_is_a_plain_error(self):
+        for platform in ([], {}, 5, None, "myspace"):
+            self.assertEqual(self.router.call("POST", "/api/accounts", {"platform": platform, "username": "x"})[0], 400, platform)
+
     def test_search_treats_percent_and_underscore_as_plain_text(self):
         self.app.db.insert("games", {"platform": "chesscom", "platform_id": "s-1", "pgn": "", "user_color": "white",
                                      "opp_name": "Alice", "opening": "Sicilian", "end_time": now(), "status": "done"})
