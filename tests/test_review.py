@@ -5,7 +5,8 @@ import unittest
 
 import chess
 
-from coach import explain, narrate, story
+from coach import analysis, explain, narrate, story
+from coach.engine import move_accuracy
 from coach.api import App, Router
 from coach.db import now
 
@@ -264,6 +265,33 @@ class ReviewRouteTests(TempDB):
         self.assertIn("threats", data)
         bad = {"fen": chess.STARTING_FEN, "uci": "e2e5"}
         self.assertNotEqual(self.router.call("POST", "/api/judge", {"fen": board.fen(), "uci": "e7e5", "previous": bad})[0], 200)
+
+class GradeBandTests(unittest.TestCase):
+    """The loss bands, in win-chance points. They match the published expected-points bands of
+    Chess.com's Game Review (0.02, 0.05, 0.10 and 0.20), so a change here must be on purpose."""
+
+    def test_the_bands_and_their_edges(self):
+        grade = analysis.grade_for_loss
+        expected = [(0, "excellent"), (1.99, "excellent"), (2, "good"), (4.99, "good"), (5, "inaccuracy"),
+                    (9.99, "inaccuracy"), (10, "mistake"), (19.99, "mistake"), (20, "blunder"), (100, "blunder")]
+        for loss, name in expected:
+            self.assertEqual(grade(loss), name, loss)
+
+    def test_accuracy_falls_as_the_loss_grows(self):
+        values = [move_accuracy(x) for x in (0, 2, 5, 10, 20, 50, 100)]
+        self.assertAlmostEqual(values[0], 100.0, places=3)  # the constants give 99.9999
+        self.assertEqual(values, sorted(values, reverse=True))
+        self.assertGreaterEqual(values[-1], 0.0)
+
+    def test_the_engines_choice_is_great_only_when_it_is_the_only_good_move(self):
+        board, move = chess.Board(), chess.Move.from_uci("e2e4")
+        top = lambda **o: analysis.top_grade(board, move, **{"is_best": True, "win_after": 50, "gap": 0.0, "recapture": False, **o})
+        self.assertEqual(top(), "best")
+        self.assertEqual(top(is_best=False), "excellent")
+        self.assertEqual(top(gap=15), "great")
+        self.assertEqual(top(gap=14.9), "best")
+        self.assertEqual(top(gap=40, recapture=True), "best")  # taking back is not praised
+        self.assertEqual(top(gap=40, win_after=29), "best")    # an only move in a lost game is not "great"
 
 
 if __name__ == "__main__":
