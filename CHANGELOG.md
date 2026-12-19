@@ -4,6 +4,7 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
 
 ## Unreleased
 
+- **Mistakes**: a move now counts as a Mistake from 7 points of win chance lost, not 10, so more of what Chess.com calls a mistake is caught (on 16 of its reviewed games: 125 of 144 errors instead of 114, with 26 wrong flags instead of 6). Fewer moves are called Inaccuracy. Games you already analysed are regraded on first start, without the engine; a copy of your data is kept first.
 - **Game search**: `%` and `_` typed in the search box are plain text now. Before, a lone `%` matched every game.
 - **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
 - **Analysis with python-chess 2**: a fresh `pip install -r requirements.txt` now installs python-chess 2.0, which renamed

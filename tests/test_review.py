@@ -336,14 +336,15 @@ class ClockCommentTests(unittest.TestCase):
 
 
 class GradeBandTests(unittest.TestCase):
-    """The loss bands, in win-chance points. They equal the expected-points bands that Chess.com's help
-    article is reported to give (0.02, 0.05, 0.10, 0.20; unconfirmed first-hand), so change them on purpose only."""
+    """The loss bands, in win-chance points. Chess.com's help article is reported to give 0.02, 0.05, 0.10 and 0.20
+    expected points (unconfirmed first-hand); Mistake starts at 7 here because on the labels in
+    data/chesscom_reviews.json that catches more of their errors with our engine's numbers."""
 
     def test_the_bands_and_their_edges(self):
         # Source: the search tool's summary of support.chess.com article 8572705 (the page itself is behind a bot check).
         grade = analysis.grade_for_loss
         expected = [(0, "excellent"), (1.99, "excellent"), (2, "good"), (4.99, "good"), (5, "inaccuracy"),
-                    (9.99, "inaccuracy"), (10, "mistake"), (19.99, "mistake"), (20, "blunder"), (100, "blunder")]
+                    (6.99, "inaccuracy"), (7, "mistake"), (19.99, "mistake"), (20, "blunder"), (100, "blunder")]
         for loss, name in expected:
             self.assertEqual(grade(loss), name, loss)
 

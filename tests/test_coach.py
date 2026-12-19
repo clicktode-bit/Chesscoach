@@ -175,6 +175,19 @@ class RegradeTests(TempDB):
         self.assertEqual(summary["black"], {"accuracy": 100.0, "acpl": 20, "counts": {"best": 1}})
         self.assertEqual(analysis.regrade(self.db), 0)
 
+    def test_stored_inaccuracies_become_mistakes_or_misses_at_seven_points(self):
+        gid = self.add_game()
+        self.db.update("games", "id", gid, {"summary": json.dumps({"white": {}, "black": {}})})
+        for ply, loss, grade in ((0, 8.0, "inaccuracy"), (1, 12.0, "mistake"), (2, 8.0, "inaccuracy"), (3, 6.0, "inaccuracy")):
+            self.add_move(gid, ply, loss=loss, grade=grade, uci="e2e4", best_uci="d2d4")
+        self.db.set("grading", 5)
+        analysis.regrade(self.db)
+        grades = [m["grade"] for m in self.db.query("SELECT grade FROM moves ORDER BY ply")]
+        # ply 0 follows no error; ply 2 follows the opponent's 12-point one and lets it go
+        self.assertEqual(grades, ["mistake", "mistake", "miss", "inaccuracy"])
+        self.assertEqual(json.loads(self.db.one("SELECT summary FROM games")["summary"])["white"]["counts"],
+                         {"mistake": 1, "miss": 1})
+
     def test_stored_accuracy_follows_the_current_curve(self):
         gid = self.add_game()  # the user plays black
         for ply in range(6):

@@ -17,7 +17,8 @@ from .engine import MATE_CP, Engine, move_accuracy, pov, win_percent
 CLOCK_RE = re.compile(r"\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]")
 ERROR_GRADES = ("inaccuracy", "miss", "mistake", "blunder")
 BRILLIANT_LOSS = 2.0  # win-chance points a sacrifice may give away against the engine's choice
-GRADING = 5  # raise when the grading rules change, so that stored games are graded again
+MISTAKE_LOSS = 7.0  # win-chance points from which a move is a mistake, not an inaccuracy
+GRADING = 6  # raise when the grading rules change, so that stored games are graded again
 
 
 def node_comment(node) -> str:
@@ -71,7 +72,7 @@ def grade_for_loss(loss: float) -> str:
         return "excellent"
     if loss < 5:
         return "good"
-    if loss < 10:
+    if loss < MISTAKE_LOSS:
         return "inaccuracy"
     if loss < 20:
         return "mistake"
@@ -119,7 +120,7 @@ def regrade(db, should_stop=None) -> int:
         rows = db.query("SELECT ply, color, fen, uci, best_uci, loss, win_before, win_after, gap, grade, accuracy, eval_before "
                         "FROM moves WHERE game_id=? ORDER BY ply", (game["id"],))
         updates, previous, earlier = {}, None, None
-        for r in rows:
+        for i, r in enumerate(rows):
             board, move = chess.Board(r["fen"]), chess.Move.from_uci(r["uci"])
             recapture = previous == move.to_square and board.is_capture(move)
             previous = move.to_square if board.is_capture(move) else None
@@ -128,6 +129,10 @@ def regrade(db, should_stop=None) -> int:
                 continue
             is_best = r["uci"] == r["best_uci"]
             grade = r["grade"]
+            if grade == "inaccuracy" and r["loss"] >= MISTAKE_LOSS:
+                before = rows[i - 1] if i else None
+                missed = before and before["loss"] >= 10 and r["win_after"] >= 100 - before["win_before"] - 5
+                grade = "miss" if missed else "mistake"
             if is_brilliant(board, move, is_best, r["loss"], r["win_before"], r["win_after"], r["gap"] or 0.0, last):
                 grade = "brilliant"
             elif grade == "brilliant":
