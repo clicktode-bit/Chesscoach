@@ -216,8 +216,22 @@ def likely_reply(row: dict, board: chess.Board, punish: list[dict]) -> str:
     return f"Expected next: {punish[0]['san']}, which {narrate.clauses(does)}."
 
 
-def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
-    """Everything the interface needs to discuss one analysed move. `before` is the move before it."""
+TRICKY_GAP = 15  # win-chance points between the opponent's best reply and their second best
+
+
+def tricky(row: dict, reply: dict | None) -> str:
+    """A sound move that leaves the other side one good answer: "an OK move that is hard to play against".
+    Chess.com's own rule is not published, so this is the app's reading of it. `reply` is the next move."""
+    if not reply or row["grade"] not in ("best", "excellent", "good") or row["loss"] >= 5:
+        return ""
+    if (reply.get("gap") or 0) < TRICKY_GAP or not reply.get("best_san"):
+        return ""
+    found = reply["uci"] == reply["best_uci"]
+    return f"Only {reply['best_san']} holds the position here, and the reply {'found it' if found else 'missed it'}."
+
+
+def explain(row: dict, user_color: str, before: dict | None = None, reply: dict | None = None) -> dict:
+    """Everything the interface needs to discuss one analysed move. `before` is the move before it, `reply` the one after."""
     board = chess.Board(row["fen"])
     color = row["color"]
     you = color == user_color
@@ -229,7 +243,7 @@ def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
     subject = "You" if you else "Your opponent"
     out = {
         "headline": f"{row['move_number']}{'.' if color == 'white' else '...'} {row['san']} — {GRADE_TEXT.get(grade, grade)}",
-        "grade": grade, "why": "", "better": "", "swing": "", "does": "", "idea": "", "reply": "", "threats": [],
+        "grade": grade, "why": "", "better": "", "swing": "", "does": "", "idea": "", "reply": "", "threats": [], "tricky": tricky(row, reply),
         "best_line": best_line, "punish_line": punish_line,
         "eval_before": format_eval(row["eval_before"]), "eval_after": format_eval(row["eval_after"]),
     }

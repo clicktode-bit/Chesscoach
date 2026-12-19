@@ -6,6 +6,8 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
 
 - **Game search**: `%` and `_` typed in the search box are plain text now. Before, a lone `%` matched every game.
 - **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
+- **Game review**: a sound move that leaves your opponent one good reply now says **Tricky** on its card, as Chess.com's review does
+  (Chess.com's exact rule is not public: here it is a move that loses under 5 points while the reply's best-versus-second-best gap is 15 or more).
 - **Game review**: a move marked Book is no longer followed by "a better move was available" text.
 - **Analysis board**: with no engine the Best move box says "Engine unavailable" instead of spinning "Thinking…".
 - **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs

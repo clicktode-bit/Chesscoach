@@ -87,6 +87,23 @@ class ExplainTests(unittest.TestCase):
         self.assertEqual(told["better"].split(" Main line")[0], "a3 is stronger.")
 
 
+class TrickyTests(unittest.TestCase):
+    move = {**ExplainTests.row, "grade": "best", "loss": 0}
+    reply = {"uci": "e7e5", "best_uci": "e7e5", "best_san": "e5", "gap": 20}
+
+    def test_a_sound_move_with_one_good_answer_is_tricky(self):
+        self.assertEqual(explain.tricky(self.move, self.reply), "Only e5 holds the position here, and the reply found it.")
+        self.assertIn("missed it", explain.tricky(self.move, {**self.reply, "uci": "a7a6"}))
+
+    def test_when_it_is_not_tricky(self):
+        self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 14.9}), "")       # the reply has choices
+        self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 15}) != "", True)  # the edge
+        self.assertEqual(explain.tricky({**self.move, "grade": "mistake", "loss": 12}, self.reply), "")
+        self.assertEqual(explain.tricky({**self.move, "grade": "book"}, self.reply), "")
+        self.assertEqual(explain.tricky(self.move, None), "")  # the last move of the game
+        self.assertEqual(explain.explain(self.move, "white", None, self.reply)["tricky"], explain.tricky(self.move, self.reply))
+
+
 class BookMoveTests(unittest.TestCase):
     def test_a_book_move_is_not_criticised_even_when_the_engine_prefers_another(self):
         row = {**ExplainTests.row, "uci": "f2f3", "san": "f3", "best_uci": "e2e4", "best_san": "e4", "grade": "book", "loss": 6, "win_after": 46}
@@ -275,10 +292,11 @@ class ReviewRouteTests(TempDB):
         self.assertNotEqual(self.router.call("POST", "/api/judge", {"fen": board.fen(), "uci": "e7e5", "previous": bad})[0], 200)
 
 class GradeBandTests(unittest.TestCase):
-    """The loss bands, in win-chance points. They match the published expected-points bands of
-    Chess.com's Game Review (0.02, 0.05, 0.10 and 0.20), so a change here must be on purpose."""
+    """The loss bands, in win-chance points. They equal the expected-points bands that Chess.com's help
+    article is reported to give (0.02, 0.05, 0.10, 0.20; unconfirmed first-hand), so change them on purpose only."""
 
     def test_the_bands_and_their_edges(self):
+        # Source: the search tool's summary of support.chess.com article 8572705 (the page itself is behind a bot check).
         grade = analysis.grade_for_loss
         expected = [(0, "excellent"), (1.99, "excellent"), (2, "good"), (4.99, "good"), (5, "inaccuracy"),
                     (9.99, "inaccuracy"), (10, "mistake"), (19.99, "mistake"), (20, "blunder"), (100, "blunder")]

@@ -233,8 +233,8 @@ class App:
         overview = None
         if rows and g["status"] == "done":
             overview = story.build(g, rows)
-            for before, r in zip([None] + rows, rows):
-                e = explain.explain(r, g["user_color"], before)
+            for before, r, reply in zip([None] + rows, rows, rows[1:] + [None]):
+                e = explain.explain(r, g["user_color"], before, reply)
                 moves.append({
                     "ply": r["ply"], "color": r["color"], "number": r["move_number"], "san": r["san"], "uci": r["uci"],
                     "fen": r["fen"], "best_uci": r["best_uci"], "best_san": r["best_san"], "grade": r["grade"],

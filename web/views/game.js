@@ -237,6 +237,7 @@ export default async function gameView(root, args, ctx) {
       paused,
       bubble(voice(), says(voice(), move, mine), ...(bad ? [text(e.why), text(e.better, "Better: "), text(e.does, "What it does: ", "small")]
         : [text(e.does, "What it does: "), text(e.why), text(e.idea, null, "small"), text(e.reply, null, "small")]).filter(Boolean)),
+      e.tricky ? h("p.small", { style: "margin:0" }, h("strong", "Tricky: "), e.tricky) : null,
       e.threats.length ? h("div.small.muted.blue-key", `Blue: what ${move.san} now threatens.`) : null,
       move.peers ? h("p.small.crowd", { style: "margin:0" }, move.peers) : null,
       h("p.small.muted.mono", { style: "margin:0" }, `${e.eval_before} → ${e.eval_after}`,
