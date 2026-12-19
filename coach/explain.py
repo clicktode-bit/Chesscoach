@@ -13,7 +13,7 @@ BIG = 20.0          # a loss of winning chances too large for a small change in 
 GRADE_TEXT = {
     "brilliant": "Brilliant", "great": "Great move", "best": "Best move", "excellent": "Excellent",
     "good": "Good", "book": "Book move", "inaccuracy": "Inaccuracy", "mistake": "Mistake",
-    "miss": "Missed chance", "blunder": "Blunder",
+    "miss": "Miss", "blunder": "Blunder",
 }
 
 

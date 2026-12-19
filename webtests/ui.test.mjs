@@ -9,7 +9,7 @@ const NAMES = Object.keys(withArt.GRADES);
 
 // drawnBadge is private to ui.js; gradeArt returns it when CHESSCOM_ART is false.
 test("the drawn badge is an SVG data URI for every grade", () => {
-  assert.equal(NAMES.length, 10);
+  assert.equal(NAMES.length, 11); // Chess.com's ten and Tricky
   for (const name of NAMES) {
     const uri = without.gradeArt(name);
     assert.ok(uri.startsWith(PREFIX), name);
@@ -28,6 +28,11 @@ test("each grade has its own badge, and an unknown name gets a grey one", () => 
 test("with chess.com art gradeArt is the png path, without it a data URI", () => {
   assert.equal(withArt.gradeArt("best"), "icons/grades/best.png");
   assert.ok(without.gradeArt("best").startsWith(PREFIX));
+});
+
+test("Tricky has no artwork file, so it is drawn even with chess.com art", () => {
+  assert.ok(withArt.gradeArt("tricky").startsWith(PREFIX));
+  assert.equal(withArt.GRADES.miss[1], "Miss"); // chess.com's name for it
 });
 
 test("clockText: tenths under 20 seconds, minutes and seconds after", () => {

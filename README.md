@@ -118,7 +118,7 @@ concrete point get a short, plain one. How good a move is always comes from Stoc
   shows on the board (material given up, a chance missed, a chased piece, an open file next to
   the king, an isolated or doubled pawn, a passed pawn given away and so on).
 - **Badges on the board** show each move's grade on the square it landed on: brilliant, great,
-  best, excellent, book, inaccuracy, missed chance, mistake and blunder (a good move gets none).
+  best, excellent, book, inaccuracy, miss, mistake and blunder (a good move gets none).
   They are chess.com's own pictures in your own build, and plain round badges (!!, !, ★, ✓, B, ?!,
   ×, ?, ??) in the build for friends. The **Green** board is the default for new installs.
 - **Time per move**: under the move list, bars show how many seconds each move took: yours green,

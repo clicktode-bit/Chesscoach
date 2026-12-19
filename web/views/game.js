@@ -14,10 +14,10 @@ let listTab = "moves";
 let sideTab = "review";
 const SIDE_TABS = [["review", "Review"], ["engine", "Engine"], ["moves", "Moves"]];
 // The grades in the report, in chess.com's order.
-const REPORT = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
-// The ones chess.com shows before you open the list.
-const MAIN_GRADES = ["brilliant", "great", "best", "mistake", "miss", "blunder"];
-let allGrades = false;
+const REPORT = ["brilliant", "great", "tricky", "book", "best", "excellent", "good", "inaccuracy", "mistake", "miss", "blunder"];
+// The short list, for people who fold the table up.
+const MAIN_GRADES = ["brilliant", "great", "tricky", "best", "mistake", "miss", "blunder"];
+let allGrades = true; // chess.com's screenshots show the whole table
 
 const label = (m) => `${m.number}${m.color === "white" ? "." : "…"} ${m.san}`;
 
@@ -167,7 +167,10 @@ export default async function gameView(root, args, ctx) {
         h("hr.cr-line"));
       for (const k of REPORT) {
         if (!allGrades && !MAIN_GRADES.includes(k)) continue;
-        const n = (c) => h("span.cr-num", { class: "c-" + k }, String(counts[c].counts[k] || 0));
+        // A Tricky move is counted as Tricky, not again as the Good move or Inaccuracy it also is.
+        const hidden = (c) => o.tricky?.[c] || {};
+        const total = (c) => (k === "tricky" ? Object.values(hidden(c)).reduce((a, b) => a + b, 0) : (counts[c].counts[k] || 0) - (hidden(c)[k] || 0));
+        const n = (c) => h("span.cr-num", { class: "c-" + k }, String(total(c)));
         cells.push(h("span.cr-label", GRADES[k][1]), n("white"), h("span.cr-icon", grade(k)), n("black"));
       }
       cells.push(h("button.cr-more", { type: "button", title: allGrades ? "Show fewer" : "Show every kind of move", "aria-expanded": String(allGrades),
@@ -233,8 +236,8 @@ export default async function gameView(root, args, ctx) {
       h("div.row", { style: "margin-top:8px" }, button("Find something better", () => startRetry([move.ply]), "small primary"), button("Continue the walk", resumeWalk, "small"))) : null;
     fill(detail,
       h("div.spread",
-        h("h2", { style: "margin:0;display:flex;gap:9px;align-items:center" }, grade(move.grade), h("span.mono", label(move))),
-        h("span.small.muted", `${GRADES[move.grade]?.[1] || ""}${e.tricky ? " · Tricky" : ""}${mine ? "" : " · opponent"}`)),
+        h("h2", { style: "margin:0;display:flex;gap:9px;align-items:center" }, grade(move.explain.tricky ? "tricky" : move.grade), h("span.mono", label(move))),
+        h("span.small.muted", `${GRADES[e.tricky ? "tricky" : move.grade]?.[1] || ""}${mine ? "" : " · opponent"}`)),
       paused,
       bubble(voice(), says(voice(), move, mine), ...(bad ? [text(e.why), text(e.better, "Better: "), text(e.does, "What it does: ", "small")]
         : [text(e.does, "What it does: "), text(e.why), text(e.idea, null, "small"), text(e.reply, null, "small")]).filter(Boolean)),

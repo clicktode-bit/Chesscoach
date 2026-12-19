@@ -103,8 +103,8 @@ export function segmented(options, value, onChange) {
 
 export const GRADES = {
   brilliant: ["!!", "Brilliant"], great: ["!", "Great"], best: ["★", "Best"], excellent: ["✓", "Excellent"],
-  good: ["·", "Good"], book: ["B", "Book"], inaccuracy: ["?!", "Inaccuracy"], miss: ["×", "Missed chance"],
-  mistake: ["?", "Mistake"], blunder: ["??", "Blunder"],
+  good: ["·", "Good"], book: ["B", "Book"], inaccuracy: ["?!", "Inaccuracy"], miss: ["×", "Miss"],
+  mistake: ["?", "Mistake"], blunder: ["??", "Blunder"], tricky: ["!?", "Tricky"],
 };
 
 // The badge art: chess.com's own badges, cropped from a Game Review screenshot. A copy without
@@ -112,7 +112,7 @@ export const GRADES = {
 const BADGES = {
   brilliant: ["#1baca6", "!!"], great: ["#5c8bb0", "!"], best: ["#7aa33d", "★"], excellent: ["#7aa33d", "✓"],
   good: ["#8d9b78", "·"], book: ["#a88865", "B"], inaccuracy: ["#f2c230", "?!", "#3b2f00"], miss: ["#e0584c", "×"],
-  mistake: ["#e58f2a", "?"], blunder: ["#c93a36", "??"],
+  mistake: ["#e58f2a", "?"], blunder: ["#c93a36", "??"], tricky: ["#7b5cd6", "!?"],
 };
 function drawnBadge(name) {
   const [fill, text, ink = "#fff"] = BADGES[name] || ["#777", ""];
@@ -121,7 +121,7 @@ function drawnBadge(name) {
     + `font-weight="800" font-size="${text.length > 1 ? 44 : 56}" fill="${ink}">${text}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
-export const gradeArt = (name) => (CHESSCOM_ART ? `icons/grades/${name}.png` : drawnBadge(name));
+export const gradeArt = (name) => (CHESSCOM_ART && name !== "tricky" ? `icons/grades/${name}.png` : drawnBadge(name)); // no artwork file for Tricky
 
 export function grade(name) {
   if (!name) return null;

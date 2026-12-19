@@ -234,8 +234,11 @@ class App:
         if rows and g["status"] == "done":
             overview = story.build(g, rows)
             overview["opening_record"] = story.opening_record(self.db, g)
+            overview["tricky"] = {"white": {}, "black": {}}  # Good moves and Inaccuracies that are Tricky, by colour
             for before, r, reply in zip([None] + rows, rows, rows[1:] + [None]):
                 e = explain.explain(r, g["user_color"], before, reply)
+                if e["tricky"]:
+                    overview["tricky"][r["color"]][r["grade"]] = overview["tricky"][r["color"]].get(r["grade"], 0) + 1
                 moves.append({
                     "ply": r["ply"], "color": r["color"], "number": r["move_number"], "san": r["san"], "uci": r["uci"],
                     "fen": r["fen"], "best_uci": r["best_uci"], "best_san": r["best_san"], "grade": r["grade"],
