@@ -14,7 +14,7 @@ import chess
 
 from coach import analysis, bots, cards, chat, human, importers, openings, plan, profile, progress, puzzles, report, tactics, window
 from coach.db import DB, day_add, now, today
-from coach.engine import Engine, EngineMissing, find_stockfish, win_percent
+from coach.engine import Engine, EngineMissing, find_stockfish, move_accuracy, win_percent
 from coach.jobs import Jobs
 from coach.api import App, Router
 
@@ -164,8 +164,23 @@ class RegradeTests(TempDB):
         self.assertEqual(grades, ["brilliant", "best"])
         summary = json.loads(self.db.one("SELECT summary FROM games")["summary"])
         self.assertEqual(summary["white"]["counts"], {"brilliant": 1})
-        self.assertEqual(summary["black"], {"accuracy": 80, "acpl": 20, "counts": {"best": 1}})
+        self.assertEqual(summary["black"], {"accuracy": 100.0, "acpl": 20, "counts": {"best": 1}})
         self.assertEqual(analysis.regrade(self.db), 0)
+
+    def test_stored_accuracy_follows_the_current_curve(self):
+        gid = self.add_game()  # the user plays black
+        for ply in range(6):
+            self.add_move(gid, ply, accuracy=10, loss=0.0 if ply != 3 else 10.0, grade="best" if ply != 3 else "mistake",
+                          fen=chess.STARTING_FEN, uci="e2e4", best_uci="e2e4" if ply != 3 else "d2d4")
+        self.db.update("games", "id", gid, {"summary": json.dumps({"white": {"accuracy": 1}, "black": {"accuracy": 1}})})
+        self.db.set("grading", 3)
+        analysis.regrade(self.db)
+        accs = [m["accuracy"] for m in self.db.query("SELECT accuracy FROM moves ORDER BY ply")]
+        self.assertEqual(accs, [100.0, 100.0, 100.0, round(move_accuracy(10.0), 2), 100.0, 100.0])
+        game = self.db.one("SELECT user_accuracy, opp_accuracy, summary FROM games")
+        self.assertEqual(game["opp_accuracy"], 100.0)
+        self.assertLess(game["user_accuracy"], 100.0)
+        self.assertEqual(json.loads(game["summary"])["black"]["accuracy"], game["user_accuracy"])
 
 
 class ImportTests(TempDB):

@@ -345,7 +345,7 @@ class GradeBandTests(unittest.TestCase):
 
     def test_accuracy_falls_as_the_loss_grows(self):
         values = [move_accuracy(x) for x in (0, 2, 5, 10, 20, 50, 100)]
-        self.assertAlmostEqual(values[0], 100.0, places=3)  # the constants give 99.9999
+        self.assertEqual(values[0], 100.0)
         self.assertEqual(values, sorted(values, reverse=True))
         self.assertGreaterEqual(values[-1], 0.0)
 

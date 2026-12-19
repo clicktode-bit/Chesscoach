@@ -17,7 +17,7 @@ from .engine import MATE_CP, Engine, move_accuracy, pov, win_percent
 CLOCK_RE = re.compile(r"\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]")
 ERROR_GRADES = ("inaccuracy", "miss", "mistake", "blunder")
 BRILLIANT_LOSS = 2.0  # win-chance points a sacrifice may give away against the engine's choice
-GRADING = 3  # raise when the grading rules change, so that stored games are graded again
+GRADING = 4  # raise when the grading rules change, so that stored games are graded again
 
 
 def node_comment(node) -> str:
@@ -113,10 +113,10 @@ def regrade(db, should_stop=None) -> int:
         # so that a bad rule change can be undone; an interrupted run must not replace it with a half-changed copy
         db.snapshot(f"before-grading-{GRADING}", keep_first=True)
     changed = 0
-    for game in db.query("SELECT id, summary FROM games WHERE status='done'"):
+    for game in db.query("SELECT id, summary, user_color FROM games WHERE status='done'"):
         if should_stop and should_stop():
             return changed
-        rows = db.query("SELECT ply, color, fen, uci, best_uci, loss, win_before, win_after, gap, grade "
+        rows = db.query("SELECT ply, color, fen, uci, best_uci, loss, win_before, win_after, gap, grade, accuracy, eval_before "
                         "FROM moves WHERE game_id=? ORDER BY ply", (game["id"],))
         updates, previous, earlier = {}, None, None
         for r in rows:
@@ -135,21 +135,31 @@ def regrade(db, should_stop=None) -> int:
                          if is_best or r["loss"] < 0.5 else grade_for_loss(r["loss"]))
             if grade != r["grade"]:
                 updates[r["ply"]] = grade
-        if not updates:
-            continue
+        # the accuracy of every move follows the current curve, so a change to it reaches stored games too
+        wins = [win_percent(r["eval_before"]) for r in rows]
+        accuracy = {r["ply"]: round(100.0 if updates.get(r["ply"], r["grade"]) == "book" else move_accuracy(r["loss"]), 2)
+                    for r in rows}
         summary = json.loads(game["summary"] or "{}")
+        scores = {}
         for color in ("white", "black"):
             if color in summary:
                 counts: dict[str, int] = {}
-                for r in rows:
-                    if r["color"] == color:
-                        grade = updates.get(r["ply"], r["grade"])
-                        counts[grade] = counts.get(grade, 0) + 1
+                mine = [(i, r) for i, r in enumerate(rows) if r["color"] == color]
+                for _, r in mine:
+                    grade = updates.get(r["ply"], r["grade"])
+                    counts[grade] = counts.get(grade, 0) + 1
                 summary[color]["counts"] = counts
+                summary[color]["accuracy"] = scores[color] = game_accuracy([accuracy[r["ply"]] for _, r in mine], [wins[i] for i, _ in mine])
         with db.tx():
-            for ply, grade in updates.items():
-                db.execute("UPDATE moves SET grade=? WHERE game_id=? AND ply=?", (grade, game["id"], ply))
-            db.update("games", "id", game["id"], {"summary": json.dumps(summary)})
+            for r in rows:
+                if updates.get(r["ply"]) or accuracy[r["ply"]] != r["accuracy"]:
+                    db.execute("UPDATE moves SET grade=?, accuracy=? WHERE game_id=? AND ply=?",
+                               (updates.get(r["ply"], r["grade"]), accuracy[r["ply"]], game["id"], r["ply"]))
+            fields = {"summary": json.dumps(summary)}
+            if game["user_color"] in scores:
+                fields["user_accuracy"] = scores[game["user_color"]]
+                fields["opp_accuracy"] = scores["black" if game["user_color"] == "white" else "white"]
+            db.update("games", "id", game["id"], fields)
         changed += len(updates)
     db.set("grading", GRADING)
     if changed:
