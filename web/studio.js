@@ -144,6 +144,7 @@ export function studio({ ctx, onMove, onStep, onReset }) {
   async function search() {
     if (!alive || pos.quiet) return;
     const mine = (ticket = newTicket());
+    pos.failed = false; // a retry shows the spinner again
     if (!view.engine) { pos.result = null; paint(); drawPanel(); return; }
     const fen = pos.fen;
     const steps = [...new Set([Math.min(12, depth), Math.min(17, depth), depth])];
