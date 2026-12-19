@@ -234,7 +234,7 @@ export default async function gameView(root, args, ctx) {
     fill(detail,
       h("div.spread",
         h("h2", { style: "margin:0;display:flex;gap:9px;align-items:center" }, grade(move.grade), h("span.mono", label(move))),
-        h("span.small.muted", `${GRADES[move.grade]?.[1] || ""}${mine ? "" : " · opponent"}`)),
+        h("span.small.muted", `${GRADES[move.grade]?.[1] || ""}${e.tricky ? " · Tricky" : ""}${mine ? "" : " · opponent"}`)),
       paused,
       bubble(voice(), says(voice(), move, mine), ...(bad ? [text(e.why), text(e.better, "Better: "), text(e.does, "What it does: ", "small")]
         : [text(e.does, "What it does: "), text(e.why), text(e.idea, null, "small"), text(e.reply, null, "small")]).filter(Boolean)),

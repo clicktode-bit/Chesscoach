@@ -228,7 +228,7 @@ def tricky(row: dict, reply: dict | None) -> str:
     if (reply.get("gap") or 0) < TRICKY_GAP or not reply.get("best_san"):
         return ""
     found = reply["uci"] == reply["best_uci"]
-    return f"Only {reply['best_san']} holds the position here, and the reply {'found it' if found else 'missed it'}."
+    return f"Your opponent has one good reply, {reply['best_san']}, and {'found it' if found else 'missed it'}."
 
 
 def explain(row: dict, user_color: str, before: dict | None = None, reply: dict | None = None) -> dict:

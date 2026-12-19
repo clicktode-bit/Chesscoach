@@ -110,7 +110,7 @@ class TrickyTests(unittest.TestCase):
     reply = {"uci": "e7e5", "best_uci": "e7e5", "best_san": "e5", "gap": 20}
 
     def test_a_sound_move_with_one_good_answer_is_tricky(self):
-        self.assertEqual(explain.tricky(self.move, self.reply), "Only e5 holds the position here, and the reply found it.")
+        self.assertEqual(explain.tricky(self.move, self.reply), "Your opponent has one good reply, e5, and found it.")
         self.assertIn("missed it", explain.tricky(self.move, {**self.reply, "uci": "a7a6"}))
 
     def test_when_it_is_not_tricky(self):
