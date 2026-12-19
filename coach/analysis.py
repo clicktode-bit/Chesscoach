@@ -112,7 +112,7 @@ def regrade(db, should_stop=None) -> int:
     if db.scalar("SELECT 1 FROM games WHERE status='done' LIMIT 1"):
         # so that a bad rule change can be undone; an interrupted run must not replace it with a half-changed copy
         db.snapshot(f"before-grading-{GRADING}", keep_first=True)
-    changed = 0
+    changed, rewritten = 0, False
     for game in db.query("SELECT id, summary, user_color FROM games WHERE status='done'"):
         if should_stop and should_stop():
             return changed
@@ -161,8 +161,9 @@ def regrade(db, should_stop=None) -> int:
                 fields["opp_accuracy"] = scores["black" if game["user_color"] == "white" else "white"]
             db.update("games", "id", game["id"], fields)
         changed += len(updates)
+        rewritten = rewritten or any(accuracy[r["ply"]] != r["accuracy"] for r in rows)
     db.set("grading", GRADING)
-    if changed:
+    if changed or rewritten:  # cached reports are keyed on the version, so they must not keep the old accuracies
         db.bump()
     return changed
 

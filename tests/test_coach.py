@@ -174,7 +174,9 @@ class RegradeTests(TempDB):
                           fen=chess.STARTING_FEN, uci="e2e4", best_uci="e2e4" if ply != 3 else "d2d4")
         self.db.update("games", "id", gid, {"summary": json.dumps({"white": {"accuracy": 1}, "black": {"accuracy": 1}})})
         self.db.set("grading", 3)
+        version = self.db.version
         analysis.regrade(self.db)
+        self.assertGreater(self.db.version, version)  # reports cached on the version must be rebuilt
         accs = [m["accuracy"] for m in self.db.query("SELECT accuracy FROM moves ORDER BY ply")]
         self.assertEqual(accs, [100.0, 100.0, 100.0, round(move_accuracy(10.0), 2), 100.0, 100.0])
         game = self.db.one("SELECT user_accuracy, opp_accuracy, summary FROM games")
