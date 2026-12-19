@@ -35,6 +35,13 @@ class AskTests(Games):
                                 "data": json.dumps({k: reply[k] for k in ("links", "actions", "follow", "topic")})})
         return reply
 
+    def test_it_answers_a_question_about_accuracy(self):
+        reply = self.ask("what is my accuracy?")
+        self.assertIn("**60.0%**", reply["text"])
+        self.assertIn("last 10 games", reply["text"])
+        self.assertIn("Over all 12 analysed games", reply["text"])
+        self.assertNotIn("in the 2 before", reply["text"])  # too few earlier games to compare
+
     def test_every_suggestion_is_understood(self):
         for question in chat.SUGGESTIONS:
             with self.subTest(question):
