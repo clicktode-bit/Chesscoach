@@ -97,6 +97,8 @@ class OpeningRecordTests(TempDB):
         self.add_game(4, result="draw")
         self.assertEqual(story.opening_record(self.db, game(first)),
                          "You have played the King's Pawn Game as Black 4 times: 1 won, 1 drawn, 2 lost.")
+        self.add_game(5, result="win", platform="sparring")  # a bot game says nothing about how you play people
+        self.assertTrue(story.opening_record(self.db, game(first)).endswith("4 times: 1 won, 1 drawn, 2 lost."))
         self.db.execute("UPDATE games SET user_color='white' WHERE id=?", (first,))  # another colour is counted apart
         self.assertEqual(story.opening_record(self.db, game(first)), "")
         self.db.execute("UPDATE games SET opening=NULL WHERE id=?", (first,))

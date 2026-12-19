@@ -76,7 +76,7 @@ def opening_record(db, game: dict) -> str:
     if not game.get("opening"):
         return ""
     results = {r["result"]: r["n"] for r in db.query(
-        "SELECT result, COUNT(*) AS n FROM games WHERE opening=? AND user_color=? GROUP BY result", (game["opening"], game["user_color"]))}
+        "SELECT result, COUNT(*) AS n FROM games WHERE opening=? AND user_color=? AND platform<>'sparring' GROUP BY result", (game["opening"], game["user_color"]))}
     total = sum(results.values())
     if total < 2:
         return ""
