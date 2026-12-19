@@ -328,7 +328,7 @@ export default async function gameView(root, args, ctx) {
   function startRetry(plies, whole = false) {
     stopWalk();
     toReview();
-    retry = { plies, whole, at: 0, solved: 0, tries: 0, missed: [] };
+    retry = { plies, whole, at: 0, solved: 0, tries: 0, missed: [], found: [] };
     ask();
   }
 
@@ -392,7 +392,7 @@ export default async function gameView(root, args, ctx) {
     retry.tries++;
     const good = uci === move.best_uci || GOOD.includes(verdict.grade);
     if (good) {
-      if (!retry.tried) { retry.tried = true; retry.solved++; }
+      if (!retry.tried) { retry.tried = true; retry.solved++; retry.found.push(move.ply); }
       retry.done = true;
     } else missed();
     fill(detail, retryHead(move),
@@ -438,9 +438,14 @@ export default async function gameView(root, args, ctx) {
       ctx.refresh();
     }, "small") : null;
     drawBar();
+    const would = h("p.small", { style: "margin:0" });
+    if (done.found.length) api(`/api/games/${id}/accuracy_if`, { plies: done.found }).then((a) => {
+      if (a.if_found > a.now) would.textContent = `Had you played ${done.found.length === 1 ? "that move" : "those moves"} in the game, your accuracy would have been ${a.if_found}% instead of ${a.now}%.`;
+    }).catch(() => {});
     fill(detail,
       h("h2", { style: "margin:0" }, "Retry finished"),
       h("p", { style: "margin:0" }, `You found a strong move at the first try in ${done.solved} of ${done.plies.length} position${done.plies.length === 1 ? "" : "s"}.`),
+      would,
       done.missed.length ? h("p.muted.small", { style: "margin:0" }, waiting().length ? "Blunder cards bring positions back on later days." : "The ones you missed are already in your blunder cards.") : null,
       h("div.row", add, button("Back to the overview", () => go(0), "primary small"),
         done.missed.length ? button("Retry the missed ones", () => startRetry(done.missed), "small") : null));

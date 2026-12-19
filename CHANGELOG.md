@@ -12,6 +12,7 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
   (Chess.com's exact rule is not public: here it is a move that loses under 5 points while the reply's best-versus-second-best gap is 15 or more).
 - **Game review**: under the graph, a line says how often you have played that opening with that colour and how those games went
 - **Ask the coach**: "what is my accuracy?" now gets an answer (last 10 games against the 10 before, and over all analysed games)
+- **Game review**: when a retry ends, it says what your accuracy would have been had you played the moves you found
 - **Game review**: a move marked Book is no longer followed by "a better move was available" text.
 - **Analysis board**: with no engine the Best move box says "Engine unavailable" instead of spinning "Thinking…".
 - **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs

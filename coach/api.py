@@ -276,6 +276,18 @@ class App:
                         (gid, now(), found, total))
         return {"review": self._review(gid)}
 
+    def accuracy_if(self, gid, body):
+        """What the game's accuracy would have been had the given plies been played as the engine's choice."""
+        g = self.db.one("SELECT user_color, user_accuracy FROM games WHERE id=? AND status='done'", (gid,))
+        plies = body.get("plies")
+        if not g:
+            raise ValueError("That game has not been analysed yet.")
+        if not (isinstance(plies, list) and len(plies) <= 1000 and all(type(p) is int for p in plies)):
+            raise ValueError("Bad request.")
+        rows = self.db.query("SELECT ply, color, accuracy, eval_before, cp_loss, grade FROM moves WHERE game_id=? ORDER BY ply", (gid,))
+        fixed = [dict(r, accuracy=100.0, cp_loss=0) if r["ply"] in plies and r["color"] == g["user_color"] else r for r in rows]
+        return {"now": g["user_accuracy"], "if_found": analysis.summarise(fixed)[g["user_color"]]["accuracy"]}
+
     def delete_game(self, gid):
         self.db.execute("DELETE FROM games WHERE id=?", (gid,))
         self.db.bump()
@@ -520,6 +532,7 @@ def routes(app: App):
         ("GET", r"/api/games/(\d+)", lambda b, q, i: app.game(int(i))),
         ("POST", r"/api/games/(\d+)/delete", lambda b, q, i: app.delete_game(int(i))),
         ("POST", r"/api/games/(\d+)/analyze", lambda b, q, i: app.analyse_again(int(i))),
+        ("POST", r"/api/games/(\d+)/accuracy_if", lambda b, q, i: app.accuracy_if(int(i), b)),
         ("POST", r"/api/games/(\d+)/reviewed", lambda b, q, i: app.mark_reviewed(int(i), b)),
         ("POST", r"/api/analysis/retry", lambda b, q: (app.db.execute("UPDATE games SET status='pending', error=NULL WHERE status='error'"), app.jobs.notify(), {"ok": True})[2]),
         ("POST", r"/api/analysis/redo", lambda b, q: (app.db.execute("UPDATE games SET status='pending' WHERE status IN ('done','error')"), app.db.bump(), app.jobs.notify(), {"ok": True})[3]),

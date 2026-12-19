@@ -264,6 +264,21 @@ class ReviewRouteTests(TempDB):
         self.assertEqual(data["overview"]["mistakes"], [9])
         self.assertTrue(all(m["explain"]["does"] for m in data["moves"]))
 
+    def test_accuracy_if_you_had_found_the_move(self):
+        gid = self.add_game(1, end=now())
+        for ply in range(30):
+            self.add_move(gid, ply, **(dict(HUNG, accuracy=20, cp_loss=300, eval_before=200) if ply == 9 else {}))
+        self.db.bump()
+        post = lambda body, g=gid: self.router.call("POST", f"/api/games/{g}/accuracy_if", body)
+        status, data = post({"plies": [9]})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data["now"], 60.0)
+        self.assertGreater(data["if_found"], 95)
+        self.assertEqual(post({"plies": [8]})[1]["if_found"], post({"plies": []})[1]["if_found"])  # white's ply is not the user's
+        for bad in ({}, {"plies": "9"}, {"plies": ["9"]}, {"plies": [True]}):
+            self.assertNotEqual(post(bad)[0], 200, bad)
+        self.assertNotEqual(post({"plies": [9]}, 999)[0], 200)
+
     def test_marking_a_game_as_reviewed(self):
         lost = self.add_game(1, end=now() - 100)
         won = self.add_game(2, end=now() - 50, result="win")
