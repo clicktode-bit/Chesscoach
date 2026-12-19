@@ -67,6 +67,13 @@ test("lineChart says so when there is no data, and skips a missing value", () =>
   assert.equal(findAll(chart, "circle").length, 2); // no dot for the gap
 });
 
+test("lineChart prints a repeated axis label once", () => {
+  const labels = ["17 Dec", "17 Dec", "17 Dec", "17 Dec", "18 Dec", "18 Dec"];
+  const chart = charts.lineChart({ labels, series: [{ name: "x", color: "#111", values: [1, 2, 3, 4, 5, 6] }] });
+  const axis = findAll(chart, "text").map((t) => t.textContent).filter((t) => /Dec/.test(t));
+  assert.deepEqual(axis, ["17 Dec", "18 Dec"]);
+});
+
 test("lineChart tooltip and click use the nearest label", () => {
   const picks = [];
   const chart = charts.lineChart({ labels: ["a", "b", "c"], suffix: "%", onPick: (i) => picks.push(i),

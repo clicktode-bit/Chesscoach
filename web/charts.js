@@ -63,8 +63,9 @@ export function lineChart({ labels, series, height = 180, min, max, suffix = "",
       s("text", { x: pad.l - 7, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = t;
     }
     const every = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor(width / 75))));
+    let shown; // many games on one day would print the same date over and over
     labels.forEach((l, i) => {
-      if (i % every === 0) s("text", { x: x(i), y: height - 6, "text-anchor": i === 0 ? "start" : "middle" }, svg).textContent = l;
+      if (i % every === 0 && l !== shown) { s("text", { x: x(i), y: height - 6, "text-anchor": i === 0 ? "start" : "middle" }, svg).textContent = l; shown = l; }
     });
     const cross = s("line", { y1: pad.t, y2: height - pad.b, class: "base", visibility: "hidden" }, svg);
     for (const line of series) {
