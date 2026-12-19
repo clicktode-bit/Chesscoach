@@ -307,6 +307,15 @@ class ReviewRouteTests(TempDB):
         bad = {"fen": chess.STARTING_FEN, "uci": "e2e5"}
         self.assertNotEqual(self.router.call("POST", "/api/judge", {"fen": board.fen(), "uci": "e7e5", "previous": bad})[0], 200)
 
+class ClockCommentTests(unittest.TestCase):
+    def test_clock_times_are_read_whatever_the_chess_library_calls_the_comment(self):
+        import io
+        import chess.pgn
+        game = chess.pgn.read_game(io.StringIO("1. e4 { [%clk 0:09:58] } e5 { [%clk 0:09:57.5] } 2. Nf3 *"))
+        found = [analysis.parse_clock(analysis.node_comment(n)) for n in game.mainline()]
+        self.assertEqual(found, [598.0, 597.5, None])
+
+
 class GradeBandTests(unittest.TestCase):
     """The loss bands, in win-chance points. They equal the expected-points bands that Chess.com's help
     article is reported to give (0.02, 0.05, 0.10, 0.20; unconfirmed first-hand), so change them on purpose only."""

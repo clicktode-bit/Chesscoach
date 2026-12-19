@@ -20,6 +20,12 @@ BRILLIANT_LOSS = 2.0  # win-chance points a sacrifice may give away against the 
 GRADING = 3  # raise when the grading rules change, so that stored games are graded again
 
 
+def node_comment(node) -> str:
+    """A PGN node's comment text: python-chess 1.x calls it `comment`, 2.x keeps a list in `comments`."""
+    comment = getattr(node, "comment", None)
+    return comment if comment is not None else " ".join(node.comments)
+
+
 def parse_clock(comment: str):
     m = CLOCK_RE.search(comment or "")
     if not m:
@@ -278,7 +284,7 @@ def analyse_game(row: dict, engine: Engine, nodes: int, cache: dict | None = Non
             else:
                 mistake_type = "positional"
 
-        clock_after = parse_clock(node.comment)
+        clock_after = parse_clock(node_comment(node))
         clock_before = clocks[color]
         spent = None
         if clock_after is not None:
