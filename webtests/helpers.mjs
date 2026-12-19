@@ -1,5 +1,5 @@
 // Loads a web/ module with CHESSCOM_ART forced to true or false, with just enough fake browser to import it.
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
 const copies = {};
+process.on("exit", () => Object.values(copies).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 // A fresh copy of web/*.js per edition (the module cache is keyed by path), outside webtests/.
 function copyFor(art) {
