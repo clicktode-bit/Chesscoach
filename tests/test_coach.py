@@ -149,6 +149,14 @@ class SacrificeTests(unittest.TestCase):
         self.assertFalse(analysis.is_brilliant(board, move, True, 0.0, 50.0, 50.0, 0.0))
 
 
+class WorkerTests(unittest.TestCase):
+    def test_half_the_cores_up_to_six_and_never_none(self):
+        from coach.engine import default_workers
+        for cores, expected in ((None, 2), (1, 1), (2, 1), (4, 2), (8, 4), (16, 6), (64, 6)):
+            with unittest.mock.patch("os.cpu_count", return_value=cores):
+                self.assertEqual(default_workers(), expected, cores)
+
+
 class RegradeTests(TempDB):
     def test_stored_games_follow_the_new_rules_once(self):
         gid = self.add_game()

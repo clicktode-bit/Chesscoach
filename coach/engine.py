@@ -122,8 +122,8 @@ def find_stockfish(configured: str = "") -> str:
 
 
 def default_workers() -> int:
-    # Leave most of the machine free for the person using it.
-    return max(1, min(6, (os.cpu_count() or 4) // 4))
+    # Half the cores: the engines run at below-normal priority, so the machine stays usable, and a thousand games take half the time.
+    return max(1, min(6, (os.cpu_count() or 4) // 2))
 
 
 class Engine:
