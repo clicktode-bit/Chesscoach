@@ -248,10 +248,11 @@ def pov(cp: int, color: str) -> int:
 def move_accuracy(loss: float) -> float:
     """Accuracy of one move from the win-chance points it gave up.
 
-    The rate was fitted to 309 of one player's Chess.com games against the accuracy Chess.com shows for them:
-    the old Lichess curve (0.04354) came out 4 points too high, this one is within 1.3 on games it was not fitted on.
+    The rate (and the mix in game_accuracy) was fitted to 309 of one player's Chess.com games against the accuracy
+    Chess.com shows for them: the old Lichess curve (0.04354) came out 4 points too high. Checked on the half of the
+    games it was not fitted on, the typical gap to Chess.com is 5.8 points.
     """
-    return max(0.0, min(100.0, 100.0 * math.exp(-0.054 * loss)))
+    return max(0.0, min(100.0, 100.0 * math.exp(-0.06 * loss)))
 
 
 def format_eval(cp: int) -> str:

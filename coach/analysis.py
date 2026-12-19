@@ -17,7 +17,7 @@ from .engine import MATE_CP, Engine, move_accuracy, pov, win_percent
 CLOCK_RE = re.compile(r"\[%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\]")
 ERROR_GRADES = ("inaccuracy", "miss", "mistake", "blunder")
 BRILLIANT_LOSS = 2.0  # win-chance points a sacrifice may give away against the engine's choice
-GRADING = 4  # raise when the grading rules change, so that stored games are graded again
+GRADING = 5  # raise when the grading rules change, so that stored games are graded again
 
 
 def node_comment(node) -> str:
@@ -178,7 +178,7 @@ def game_accuracy(accs: list[float], wins: list[float]) -> float | None:
         weights.append(max(0.5, min(12.0, statistics.pstdev(seg) if len(seg) > 1 else 0.5)))
     weighted = sum(a * w for a, w in zip(accs, weights)) / sum(weights)
     harmonic = len(accs) / sum(1.0 / max(a, 1.0) for a in accs)
-    return round((weighted + harmonic) / 2, 1)
+    return round(0.75 * weighted + 0.25 * harmonic, 1)  # the mix that fitted Chess.com's numbers best
 
 
 def _mover_mate(mate, color: str, cp: int):
