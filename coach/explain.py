@@ -248,7 +248,7 @@ def explain(row: dict, user_color: str, before: dict | None = None) -> dict:
         ahead = narrate.outcome_of_line(board, [row["uci"]] + [s["uci"] for s in punish_line])
         if ahead is not None and ahead >= 2:
             out["does"] += " In the expected line this wins material."
-    if row["uci"] != row["best_uci"] and row["loss"] >= 2:
+    if row["uci"] != row["best_uci"] and row["loss"] >= 2 and grade != "book":  # theory is not criticised
         out["why"] = why_bad(row, board, you, taken)
         out["better"] = why_best(row, board)
         a, b = standing(row["win_before"]), standing(row["win_after"])

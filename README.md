@@ -309,7 +309,7 @@ build (`python build.py --friends`).
 ### Running the tests
 
 The Python tests are above. The interface code in `web/` has a small separate suite in `webtests/`,
-run with Node's built-in test runner (no `npm install`; written and checked on Node 22):
+run with Node's built-in test runner (no `npm install`; passes on Node 18, 20, 22 and 24):
 
 ```powershell
 cd D:\ai\chesscoach; node --test webtests

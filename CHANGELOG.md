@@ -6,6 +6,8 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
 
 - **Game search**: `%` and `_` typed in the search box are plain text now. Before, a lone `%` matched every game.
 - **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
+- **Game review**: a move marked Book is no longer followed by "a better move was available" text.
+- **Analysis board**: with no engine the Best move box says "Engine unavailable" instead of spinning "Thinking…".
 - **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs
   them after the Python tests when Node is installed. Two Python tests no longer fail on a copy without the
   engine or chess.com's artwork.

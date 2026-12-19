@@ -87,6 +87,14 @@ class ExplainTests(unittest.TestCase):
         self.assertEqual(told["better"].split(" Main line")[0], "a3 is stronger.")
 
 
+class BookMoveTests(unittest.TestCase):
+    def test_a_book_move_is_not_criticised_even_when_the_engine_prefers_another(self):
+        row = {**ExplainTests.row, "uci": "f2f3", "san": "f3", "best_uci": "e2e4", "best_san": "e4", "grade": "book", "loss": 6, "win_after": 46}
+        said_ = explain.explain(row, "white")
+        self.assertEqual((said_["why"], said_["better"], said_["swing"]), ("A well-known opening move.", "", ""))
+        self.assertTrue(explain.explain({**row, "grade": "inaccuracy"}, "white")["better"])  # not book: still explained
+
+
 def told(fen, uci, best, line, pv, you=True, **extra):
     """The explanation of a costly quiet move, from its expected line and the engine's own."""
     board = chess.Board(fen)
