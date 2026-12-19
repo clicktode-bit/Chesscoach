@@ -196,8 +196,9 @@ class App:
             where.append("time_class=?")
             args.append(query["time"])
         if query.get("q"):
-            where.append("(opp_name LIKE ? OR opening LIKE ?)")
-            args += [f"%{query['q']}%"] * 2
+            where.append("(opp_name LIKE ? ESCAPE '\\' OR opening LIKE ? ESCAPE '\\')")
+            like = query["q"].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            args += [f"%{like}%"] * 2
         if query.get("review") == "todo":
             where.append(f"status='done' AND {HAS_MISTAKE} AND NOT {REVIEWED}")
         elif query.get("review") == "done":

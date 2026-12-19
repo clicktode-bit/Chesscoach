@@ -334,7 +334,8 @@ class RoomRouteTests(TempDB):
         self.assertEqual(self.router.call("POST", "/api/room/finish", {"exercise": "vision", "score": 1, "total": 1})[0], 200)
         self.assertEqual(self.router.call("POST", "/api/room/start", {"exercise": "no"})[0], 400)
         self.assertEqual(self.router.call("POST", "/api/room/answer", {"exercise": "vision", "ref": ""})[0], 400)
-        self.assertEqual(self.router.call("POST", "/api/room/move", {"exercise": "find", "ref": "9:9"})[0], 404)
+        if STOCKFISH:  # the route asks for the engine before it looks the position up
+            self.assertEqual(self.router.call("POST", "/api/room/move", {"exercise": "find", "ref": "9:9"})[0], 404)
 
 
 if __name__ == "__main__":

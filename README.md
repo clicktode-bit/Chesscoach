@@ -316,4 +316,4 @@ cd D:\ai\chesscoach; node --test webtests
 ```
 
 It covers the pure parts of `charts.js`, `board.js`, `voice.js` and `ui.js`, with and without chess.com's
-artwork. `python build.py` does not run it.
+artwork. `python build.py` runs it after the Python tests when Node is installed, and says so when it is not.

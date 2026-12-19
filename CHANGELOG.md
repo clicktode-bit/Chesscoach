@@ -2,6 +2,14 @@
 
 Newest first. This file started as the overnight report of 3 December 2026 and has been renamed.
 
+## Unreleased
+
+- **Game search**: `%` and `_` typed in the search box are plain text now. Before, a lone `%` matched every game.
+- **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
+- **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs
+  them after the Python tests when Node is installed. Two Python tests no longer fail on a copy without the
+  engine or chess.com's artwork.
+
 ## Version 1.1.0 (19 December)
 
 - **Engine check**: the app now tries Stockfish before using it. If this PC cannot run it, Settings

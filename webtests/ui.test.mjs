@@ -29,3 +29,46 @@ test("with chess.com art gradeArt is the png path, without it a data URI", () =>
   assert.equal(withArt.gradeArt("best"), "icons/grades/best.png");
   assert.ok(without.gradeArt("best").startsWith(PREFIX));
 });
+
+test("clockText: tenths under 20 seconds, minutes and seconds after", () => {
+  const { clockText } = withArt;
+  assert.equal(clockText(5000), "5.0");
+  assert.equal(clockText(0), "0.0");
+  assert.equal(clockText(-300), "0.0"); // a clock below zero shows zero
+  assert.equal(clockText(20000), "0:20");
+  assert.equal(clockText(65000), "1:05");
+  assert.equal(clockText(600000), "10:00");
+});
+
+test("rich makes bold text only, one paragraph per non-empty line", async () => {
+  const { findAll } = await import("./helpers.mjs");
+  const paragraphs = withArt.rich("a **b** c\n\n<i>d</i>");
+  assert.equal(paragraphs.length, 2);
+  const bold = findAll(paragraphs[0], "strong");
+  assert.equal(bold.length, 1);
+  assert.equal(bold[0].children[0].text, "b");
+  assert.equal(findAll(paragraphs[1], "i").length, 0); // markup stays plain text
+  assert.equal(paragraphs[1].children[0].text, "<i>d</i>");
+});
+
+test("h puts classes on the tag, text in as text and skips empty children", () => {
+  const el = withArt.h("div.card.stack", { title: "t" }, "x", null, false, [1, 2]);
+  assert.equal(el.className, "card stack");
+  assert.equal(el.attrs.title, "t");
+  assert.deepEqual(el.children.map((c) => c.text), ["x", "1", "2"]);
+});
+
+test("resultPill labels win, loss, draw and anything else", () => {
+  const label = (r) => withArt.resultPill(r).children.at(-1).text;
+  assert.deepEqual(["win", "loss", "draw", "x"].map(label), ["Won", "Lost", "Draw", "—"]);
+});
+
+test("date: empty for no time, no year for this year, the year for another", () => {
+  assert.equal(withArt.date(0), "");
+  assert.doesNotMatch(withArt.date(Math.floor(Date.now() / 1000)), /\d{4}/);
+  assert.match(withArt.date(1000000000), /2001$/);
+});
+
+test("dayLabel names the weekday", () => {
+  assert.match(withArt.dayLabel("2026-12-19"), /^Saturday,? 19 December$/);
+});

@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime
 from pathlib import Path
 
@@ -185,6 +186,19 @@ class ImportTests(TempDB):
                "players": {"white": {"user": {"id": "alice", "name": "Alice"}}, "black": {"user": {"id": "bob", "name": "Bob"}}}}
         g = importers.lichess_game(raw, "Alice")
         self.assertEqual((g["result"], g["time_control"], g["end_time"]), ("win", "180+2", 1700000000))
+
+    def test_a_429_waits_a_full_minute_on_lichess_and_less_on_chesscom(self):
+        class Session:
+            def __init__(self):
+                self.answers = [429, 200]
+
+            def get(self, url, **_):
+                return type("R", (), {"status_code": self.answers.pop(0)})()
+
+        for url, wait in (("https://lichess.org/api/user/x", 60), ("https://api.chess.com/pub/player/x", 20)):
+            with unittest.mock.patch("coach.importers.time.sleep") as sleep:
+                importers._get(Session(), url)
+            sleep.assert_called_once_with(wait)
 
     def test_store_never_duplicates(self):
         g = importers.chesscom_game(self.raw(), "bob")

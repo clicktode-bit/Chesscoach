@@ -47,6 +47,11 @@ def run_tests() -> None:
     done = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", ".", "-q"], cwd=ROOT)
     if done.returncode != 0:
         sys.exit("The tests failed, so nothing was built. Fix them, or pass --skip-tests to build anyway.")
+    if shutil.which("node"):  # the interface tests need Node; without it they are left out
+        if subprocess.run(["node", "--test", "webtests"], cwd=ROOT).returncode != 0:
+            sys.exit("The interface tests failed, so nothing was built. Fix them, or pass --skip-tests to build anyway.")
+    else:
+        print("Node is not installed, so the interface tests were left out.")
 
 
 def friends_web(target: Path) -> Path:

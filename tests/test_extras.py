@@ -9,7 +9,7 @@ import chess
 
 from coach import adapt, bots, cards, drills, human, maia, openings, pack, puzzles
 from coach.api import App, Router
-from coach.db import today
+from coach.db import now, today
 from tests.test_coach import TempDB
 
 MIDGAME = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 {}"
@@ -309,6 +309,14 @@ class NewRouteTests(TempDB):
         self.app.close()
         super().tearDown()
 
+    def test_search_treats_percent_and_underscore_as_plain_text(self):
+        self.app.db.insert("games", {"platform": "chesscom", "platform_id": "s-1", "pgn": "", "user_color": "white",
+                                     "opp_name": "Alice", "opening": "Sicilian", "end_time": now(), "status": "done"})
+        found = lambda q: self.router.call("GET", "/api/games?q=" + q)[1]["total"]
+        self.assertEqual(found("Alic"), 1)
+        self.assertEqual(found("%25"), 0)  # a lone % no longer matches everything
+        self.assertEqual(found("A_ice"), 0)
+
     def test_the_think_first_setting_reaches_sparring(self):
         self.assertFalse(self.router.call("GET", "/api/bots")[1]["think_first"])
         self.assertEqual(self.router.call("POST", "/api/settings", {"think_first": True})[0], 200)
@@ -333,6 +341,8 @@ class NewRouteTests(TempDB):
         sets = re.findall(r'\["(\w+)", "[^"]+"\]', source.split("PIECE_SETS =")[1].split("\n")[0])
         self.assertIn("chesscom", sets)
         for name in sets:
+            if name == "chesscom" and not (web / "sets" / name).is_dir():
+                continue  # chess.com's artwork is not in the repository
             for c in "wb":
                 for p in "PNBRQK":
                     found = [web / "pieces" / f"{c}{p}.svg"] if name == "classic" else [web / "sets" / name / f"{c}{p}.{ext}" for ext in ("svg", "png")]
