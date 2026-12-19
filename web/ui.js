@@ -114,7 +114,7 @@ const BADGES = {
   good: ["#8d9b78", "·"], book: ["#a88865", "B"], inaccuracy: ["#f2c230", "?!", "#3b2f00"], miss: ["#e0584c", "×"],
   mistake: ["#e58f2a", "?"], blunder: ["#c93a36", "??"],
 };
-export function drawnBadge(name) {
+function drawnBadge(name) {
   const [fill, text, ink = "#fff"] = BADGES[name] || ["#777", ""];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${fill}"/>`
     + `<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,Arial,sans-serif" `
