@@ -13,7 +13,7 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
 - **Game review**: under the graph, a line says how often you have played that opening with that colour and how those games went
 - **Ask the coach**: "what is my accuracy?" now gets an answer (last 10 games against the 10 before, and over all analysed games)
 - **Game review**: when a retry ends, it says what your accuracy would have been had you played the moves you found
-- **Accuracy**: the curve was fitted to 206 real Chess.com games, so the percentage now sits closer to the number Chess.com shows (on games it was not fitted on the average gap went from 4.0 to 1.4 points, the typical gap from 8.2 to 6.8). Games you already analysed are recalculated on first start, without the engine; a copy of your data is kept first.
+- **Accuracy**: the curve was fitted to 309 real Chess.com games, so the percentage now sits closer to the number Chess.com shows (on games it was not fitted on the average gap went from 3.9 to 1.3 points, the typical gap from 8.1 to 6.8). Games you already analysed are recalculated on first start, without the engine; a copy of your data is kept first.
 - **Game review**: a move marked Book is no longer followed by "a better move was available" text.
 - **Analysis board**: with no engine the Best move box says "Engine unavailable" instead of spinning "Thinking…".
 - **Tests**: the interface code in `web/` has its first tests (`node --test webtests`). `python build.py` runs
