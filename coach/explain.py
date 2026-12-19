@@ -220,9 +220,10 @@ TRICKY_GAP = 15  # win-chance points between the opponent's best reply and their
 
 
 def tricky(row: dict, reply: dict | None) -> str:
-    """A sound move that leaves the other side one good answer: "an OK move that is hard to play against".
-    Chess.com's own rule is not published, so this is the app's reading of it. `reply` is the next move."""
-    if not reply or row["grade"] not in ("best", "excellent", "good") or row["loss"] >= 5:
+    """Chess.com: "a Good move or an Inaccuracy that puts your opponent in a hard spot". The rest of its rule is
+    not published; "hard spot" is read here as the opponent having one good answer (second best 15+ points worse).
+    `reply` is the next move."""
+    if not reply or row["grade"] not in ("good", "inaccuracy"):
         return ""
     if (reply.get("gap") or 0) < TRICKY_GAP or not reply.get("best_san"):
         return ""

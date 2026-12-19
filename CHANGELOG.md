@@ -8,8 +8,8 @@ Newest first. This file started as the overnight report of 3 December 2026 and h
 - **Lichess limits**: after a "too many requests" answer the app waits a full minute before trying again.
 - **Analysis with python-chess 2**: a fresh `pip install -r requirements.txt` now installs python-chess 2.0, which renamed
   the PGN `comment` attribute; every game then failed to analyse. Clock times are read in a way that works with both versions.
-- **Game review**: a sound move that leaves your opponent one good reply now says **Tricky** on its card, as Chess.com's review does
-  (Chess.com's exact rule is not public: here it is a move that loses under 5 points while the reply's best-versus-second-best gap is 15 or more).
+- **Game review**: a Good move or Inaccuracy that leaves your opponent one good reply now says **Tricky** on its card, as Chess.com's review does
+  (Chess.com defines Tricky as "a Good move or an Inaccuracy that puts your opponent in a hard spot"; its "hard spot" test is not public, so here it means the reply has one good answer, 15 or more points better than the second best).
 - **Game review**: under the graph, a line says how often you have played that opening with that colour and how those games went
 - **Ask the coach**: "what is my accuracy?" now gets an answer (last 10 games against the 10 before, and over all analysed games)
 - **Game review**: when a retry ends, it says what your accuracy would have been had you played the moves you found

@@ -106,7 +106,7 @@ class OpeningRecordTests(TempDB):
 
 
 class TrickyTests(unittest.TestCase):
-    move = {**ExplainTests.row, "grade": "best", "loss": 0}
+    move = {**ExplainTests.row, "grade": "good", "loss": 3}
     reply = {"uci": "e7e5", "best_uci": "e7e5", "best_san": "e5", "gap": 20}
 
     def test_a_sound_move_with_one_good_answer_is_tricky(self):
@@ -116,7 +116,9 @@ class TrickyTests(unittest.TestCase):
     def test_when_it_is_not_tricky(self):
         self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 14.9}), "")       # the reply has choices
         self.assertEqual(explain.tricky(self.move, {**self.reply, "gap": 15}) != "", True)  # the edge
-        self.assertEqual(explain.tricky({**self.move, "grade": "mistake", "loss": 12}, self.reply), "")
+        self.assertNotEqual(explain.tricky({**self.move, "grade": "inaccuracy", "loss": 7}, self.reply), "")  # Chess.com: Good or Inaccuracy
+        for grade in ("best", "excellent", "great", "mistake", "blunder", "miss", "brilliant"):
+            self.assertEqual(explain.tricky({**self.move, "grade": grade}, self.reply), "", grade)
         self.assertEqual(explain.tricky({**self.move, "grade": "book"}, self.reply), "")
         self.assertEqual(explain.tricky(self.move, None), "")  # the last move of the game
         self.assertEqual(explain.explain(self.move, "white", None, self.reply)["tricky"], explain.tricky(self.move, self.reply))
