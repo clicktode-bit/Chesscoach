@@ -440,7 +440,7 @@ export default async function gameView(root, args, ctx) {
     drawBar();
     const would = h("p.small", { style: "margin:0" });
     if (done.found.length) api(`/api/games/${id}/accuracy_if`, { plies: done.found }).then((a) => {
-      if (a.if_found > a.now) would.textContent = `Had you played ${done.found.length === 1 ? "that move" : "those moves"} in the game, your accuracy would have been ${a.if_found}% instead of ${a.now}%.`;
+      if (a.if_found > a.now) would.textContent = `Had you played the engine's choice ${done.found.length === 1 ? "there" : "in those positions"}, your accuracy would have been ${a.if_found}% instead of ${a.now}%.`;
     }).catch(() => {});
     fill(detail,
       h("h2", { style: "margin:0" }, "Retry finished"),
