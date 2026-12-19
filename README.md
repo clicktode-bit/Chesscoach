@@ -175,7 +175,7 @@ under a minute on a fast PC, a few minutes on a slow one, and runs in the backgr
 - **Estimated Elo** is the rating that would explain your results against those opponents.
 - **Your Elos** move your rating up or down by how you compare with your opponents in
   that skill. They are rough guides, not official ratings.
-- **Accuracy** is this app's own calculation, so it will not exactly match Chess.com or Lichess.
+- **Accuracy** is this app's own calculation, so it will not exactly match Chess.com or Lichess. Its move curve was fitted to one player's Chess.com games and typically lands within about 7 points of Chess.com's number for a game (about 1 point off on average).
 
 ## Move grades
 
